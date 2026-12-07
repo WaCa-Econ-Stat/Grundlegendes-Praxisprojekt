@@ -13,10 +13,27 @@
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{footline}[frame number]
 \setbeameroption{hide notes}
-\newcommand{\largechart}[1]{%
+\newenvironment{chartpoints}{%
+  \footnotesize\begin{itemize}\setlength{\itemsep}{0.2ex}%
+}{%
+  \end{itemize}%
+}
+\newcommand{\largechart}[2]{%
   \par\centering\makebox[\linewidth][c]{%
-    \includegraphics[width=0.97\paperwidth,height=0.71\paperheight,keepaspectratio]{#1}}%
-  \par}
+    \includegraphics[trim=#1,clip,width=0.985\paperwidth,height=0.76\paperheight,keepaspectratio]{#2}}%
+  \par
+}
+\newcommand{\sidechart}[3]{%
+  \begin{columns}[c,totalwidth=0.97\paperwidth]
+    \begin{column}{0.30\paperwidth}
+      #3
+    \end{column}
+    \begin{column}{0.66\paperwidth}
+      \centering
+      \includegraphics[trim=#1,clip,width=\linewidth,height=0.82\paperheight,keepaspectratio]{#2}
+    \end{column}
+  \end{columns}
+}
 \input{namen.tex}
 \title{Leben unter 3 Dollar am Tag}
 \subtitle{Extreme Armut weltweit seit 1990}
@@ -80,36 +97,51 @@
 \end{frame}
 % Folienzweck: Den langfristigen Rückgang und die Unterschiede zwischen Regionen zeigen
 \begin{frame}{Armutsquoten nach Weltbankregion}
-\framesubtitle{Weltweit 43,4 \% (1990) und 10,4 \% (2024)}
-\largechart{01_regionale_verlaeufe.pdf}
+\begin{chartpoints}
+\item Weltweit sank die Armutsquote von 43,4 \% (1990) auf 10,4 \% (2024).
+\item Alle Regionen sind auf derselben Prozentskala dargestellt.
+\end{chartpoints}
+\largechart{3.00bp 5.50bp 3.00bp 3.00bp}{01_regionale_verlaeufe.pdf}
 \note{Die Regionalreihen verwenden eine gemeinsame Prozentskala. Weltwerte aus world\_and\_region\_endpoints.csv.}
 \end{frame}
 
 % Folienzweck: Nationale Gegenläufe anhand dreier Regionen zeigen
 \begin{frame}{Länder mit Gegenlauf zum Regionaltrend}
-\framesubtitle{Für jeden Vergleich gelten dieselben Anfangs- und Endjahre für Land und Region.}
-\largechart{03_regionaler_gegenlauf.pdf}
+\begin{chartpoints}
+\item Land und Region werden jeweils in denselben beiden Jahren verglichen.
+\item In diesen drei Ländern stieg die Quote, während sie in der jeweiligen Region sank.
+\end{chartpoints}
+\largechart{3.00bp 3.50bp 3.00bp 2.50bp}{03_regionaler_gegenlauf.pdf}
 \note{Je Feld verwendet die Regionalreihe die Endpunkte der nationalen Reihe. Die beiden Punkte je Linie bezeichnen Anfang und Ende. Der Vergleich beschreibt die Entwicklung und erlaubt keine kausale Erklärung.}
 \end{frame}
 
 % Folienzweck: Die größten Gesamtänderungen anhand der tatsächlichen Endpunkte zeigen
 \begin{frame}{Stärkste Anstiege und Rückgänge insgesamt}
-\framesubtitle{Basis mit 143 Ländern. Die Jahreszahlen zeigen den Zeitraum je Land.}
-\largechart{02_laendervergleich_gesamt.pdf}
+\begin{chartpoints}
+\item 143 Länder mit ihren jeweils längsten vergleichbaren Reihen.
+\item Gesamtänderung = letzte Quote minus erste Quote.
+\end{chartpoints}
+\largechart{3.50bp 3.50bp 2.50bp 2.50bp}{02_laendervergleich_gesamt.pdf}
 \note{Wir ziehen die erste Armutsquote von der letzten ab. Das Ergebnis steht in Prozentpunkten. Die Dauer kann von Land zu Land abweichen. China hat den stärksten Rückgang und Usbekistan den stärksten Anstieg.}
 \end{frame}
 
 % Folienzweck: Die jährliche Veränderung auf identischen Länderreihen einordnen
 \begin{frame}{Stärkste Anstiege und Rückgänge pro Jahr}
-\framesubtitle{Dieselben 143 Länder. Die Endpunktdifferenz wird durch die Zahl der Jahre geteilt.}
-\largechart{02_laendervergleich.pdf}
+\begin{chartpoints}
+\item Dieselben 143 Länder mit denselben Anfangs- und Endjahren wie auf Folie 8.
+\item Jahresänderung = Gesamtänderung geteilt durch die Zahl der Jahre.
+\end{chartpoints}
+\largechart{3.50bp 3.50bp 2.50bp 2.50bp}{02_laendervergleich.pdf}
 \note{In der Basis wechselt der stärkste Rückgang von China bei der Gesamtänderung zu Guinea bei der Jahresänderung. Jede Grafik zeigt fünf Anstiege und fünf Rückgänge.}
 \end{frame}
 
 % Folienzweck: Zeigen, wie die Mindestzahl der Erhebungen die jährliche Rangfolge verändert
 \begin{frame}{Mindestens vier Erhebungen}
-\framesubtitle{100 Länder. China hat jetzt den stärksten jährlichen Rückgang.}
-\largechart{04b_mindestzahl_erhebungen.pdf}
+\begin{chartpoints}
+\item 100 Länder erfüllen die Vorgabe. Die Skala bleibt wie auf Folie 9.
+\item China hat nun den stärksten jährlichen Rückgang.
+\end{chartpoints}
+\largechart{3.50bp 3.50bp 2.50bp 2.50bp}{04b_mindestzahl_erhebungen.pdf}
 \note{Die Vorgabe wird vor der Wahl der längsten Reihe angewandt. Im Vergleich zur Basis entfällt Guinea. Bei Sambia ändert sich die gewählte Reihe. Hier steht dieselbe Skala wie auf der Folie zur Basis.}
 \end{frame}
 
@@ -119,43 +151,62 @@
 \end{frame}
 % Folienzweck: Die regionale Zusammensetzung der verfügbaren Messgrundlagen zeigen
 \begin{frame}{Erhebungsarten nach Weltbankregion}
-\framesubtitle{Je Land das jüngste nationale Berichtsjahr zwischen 1990 und 2024.}
-\largechart{07a_regionale_erhebungsarten.pdf}
+\begin{chartpoints}
+\item Je Land zählt das jüngste nationale Berichtsjahr von 1990 bis 2024.
+\item Die Balken zeigen, ob die Quote auf Einkommen, Konsum oder beiden beruht.
+\end{chartpoints}
+\largechart{3.50bp 9.00bp 3.00bp 2.50bp}{07a_regionale_erhebungsarten.pdf}
 \note{Jedes Land zählt einmal. Beide bedeutet, dass im jüngsten verfügbaren Berichtsjahr Quoten auf Einkommens- und Konsumbasis vorliegen.}
 \end{frame}
 
 % Folienzweck: Die Definition des Paars und die regionale Konzentration direkt vor dem Ergebnis einordnen
-\begin{frame}{Regionale Abdeckung des Paarvergleichs}
-\framesubtitle{Paare aus demselben Land und Jahr. 15 von 19 Ländern liegen in Europa und Zentralasien.}
-\largechart{07_erhebungsarten.pdf}
+\begin{frame}{Woher kommen die Länder im Paarvergleich?}
+\begin{chartpoints}
+\item Gezählt werden Länder mit einer Einkommens- und einer Konsumquote im selben Berichtsjahr.
+\item 15 der 19 Vergleichsländer liegen in Europa und Zentralasien.
+\end{chartpoints}
+\largechart{3.50bp 6.00bp 2.50bp 2.50bp}{07_erhebungsarten.pdf}
 \note{88 Paare aus 19 Ländern. Ein Land ist vertreten, sobald mindestens ein Paar vorliegt. Zwei Quoten aus demselben Berichtsjahr können aus unterschiedlichen Erhebungen stammen.}
 \end{frame}
 
 % Folienzweck: Die zweite Forschungsfrage direkt am Ergebnis beantworten
 \begin{frame}{Differenz zwischen Einkommen und Konsum}
-\framesubtitle{In 18 von 19 Ländern ist der Median der Paardifferenzen positiv.}
-\largechart{08_einkommen_und_konsum.pdf}
+\sidechart{3.50bp 3.50bp 2.50bp 2.50bp}{08_einkommen_und_konsum.pdf}{%
+\begin{chartpoints}
+\item Punkte zeigen die Differenz zwischen Einkommens- und Konsumquote für jedes Länder-Jahr-Paar.
+\item Rauten markieren den Median je Land. In 18 von 19 Ländern liegt er über null.
+\end{chartpoints}
+}
 \note{Einkommensquote minus Konsumquote in Prozentpunkten. Transparente Punkte zeigen Länder-Jahr-Paare. Schwarze Rauten markieren die Ländermediane. Die Differenzen beschreiben die ausgewählten Länder und Erhebungsjahre.}
 \end{frame}
 
 % Folienzweck: Die Rangfolge für jährliche Änderungen mit einer Mindestdauer zeigen
 \begin{frame}{Anhang: Mindestens zehn Jahre}
-\framesubtitle{100 Länder. Insgesamt bleiben die fünf stärksten Rückgänge unter allen Regeln gleich.}
-\largechart{04c_mindestdauer.pdf}
+\begin{chartpoints}
+\item Bei 100 Ländern liegen mindestens zehn Jahre zwischen erster und letzter Erhebung.
+\item Insgesamt bleiben die fünf stärksten Rückgänge unter allen drei Regeln gleich.
+\end{chartpoints}
+\largechart{3.50bp 3.50bp 2.50bp 2.50bp}{04c_mindestdauer.pdf}
 \note{Die Mindestdauer bezieht sich auf den Abstand zwischen der ersten und letzten Erhebung. 87 Länder erfüllen beide Zusatzregeln. In dieser Variante haben China und Madagaskar den stärksten jährlichen Rückgang bzw. Anstieg.}
 \end{frame}
 
 % Folienzweck: Die Auswirkung der Annualisierung in Prozentpunkten zeigen
 \begin{frame}{Anhang: Absolute Änderung}
-\framesubtitle{Dieselben Länder insgesamt und pro Jahr (in Prozentpunkten).}
-\largechart{06_insgesamt_und_pro_jahr.pdf}
+\begin{chartpoints}
+\item Links steht die Gesamtänderung, rechts die Änderung pro Jahr.
+\item Beide Felder zeigen dieselben Länder. Die Achsen sind in Prozentpunkten.
+\end{chartpoints}
+\largechart{3.50bp 3.50bp 2.50bp 2.50bp}{06_insgesamt_und_pro_jahr.pdf}
 \note{Gesamtänderung = Endquote minus Anfangsquote. Jahresänderung = Gesamtänderung geteilt durch die verstrichenen Jahre. Die beiden Felder haben eigene Skalen.}
 \end{frame}
 
 % Folienzweck: Relative Gesamtänderung und jährliche Rate getrennt zeigen
 \begin{frame}{Anhang: Relative Änderung}
-\framesubtitle{Dieselben Länder insgesamt und pro Jahr (in Prozent).}
-\largechart{06b_relativ_insgesamt_und_pro_jahr.pdf}
+\begin{chartpoints}
+\item Links steht die Änderung in Prozent der Anfangsquote.
+\item Rechts steht die konstante jährliche Rate zwischen Anfangs- und Endquote.
+\end{chartpoints}
+\largechart{3.50bp 3.50bp 2.50bp 2.50bp}{06b_relativ_insgesamt_und_pro_jahr.pdf}
 \note{Die relative Gesamtänderung bezieht sich auf die Anfangsquote. Die Jahresrate ist die konstante relative Rate zwischen Anfangs- und Endquote. Beide benötigen eine positive Anfangsquote. Die Felder haben eigene Skalen.}
 \end{frame}
 
