@@ -72,42 +72,58 @@ plot <- ggplot(extremeChanges, aes(change_pp, country_label)) +
   labs(x = "Gesamtänderung (Prozentpunkte)", y = NULL)
 saveFigureWithData(plot, extremeChanges, "02_laendervergleich", width = 21, height = 14)
 
-# Use the largest absolute countertrend, with country code as a stable tie breaker.
-counterCases <- baseline[countertrend == TRUE][order(-abs(change_pp), country_code)]
-counterCode <- head(counterCases$country_code, 1L)
-case <- baseline[country_code %in% counterCode]
-caseColumns <- c("country_code", "country_name", "region_name", "year", "welfare_type",
-                 "survey_year", "survey_acronym", "survey_comparability", "poverty_pct", "series")
-nationalCase <- merge(surveys, case[, .(country_code, welfare_type, start_year, end_year)],
+# Give priority to clear movements on both sides. Take at most one case per region.
+counterCases <- baseline[countertrend == TRUE]
+counterCases[, strength_pp := pmin(abs(change_pp), abs(region_change_pp))]
+setorder(counterCases, -strength_pp, country_code)
+cases <- head(counterCases[!duplicated(region_name)], 3L)
+writeCheck(cases, "countertrend_selection")
+
+caseIntervals <- cases[, .(country_code, country_name, region_name, welfare_type, start_year, end_year)]
+nationalCase <- merge(surveys, caseIntervals[, .(country_code, welfare_type, start_year, end_year)],
                       by = c("country_code", "welfare_type"))
 nationalCase <- nationalCase[year >= start_year & year <= end_year,
   .(country_code, country_name, region_name, year, welfare_type, survey_year, survey_acronym,
-    survey_comparability, poverty_pct = 100 * headcount, series = "Nationale Erhebung")]
-regionalCase <- merge(regions, case[, .(region_name, start_year, end_year)], by = "region_name")
+    survey_comparability, poverty_pct = 100 * headcount, series = "national")]
+regionalCase <- merge(regions, caseIntervals[, .(country_code, country_name, region_name,
+                                                 start_year, end_year)], by = "region_name")
 regionalCase <- regionalCase[year >= start_year & year <= end_year,
-  .(region_name, year, poverty_pct = pct_below_3, series = "Modellierte Regionalquote")]
-caseData <- rbindlist(list(nationalCase, regionalCase), fill = TRUE)
-setcolorder(caseData, caseColumns)
-writeCheck(case, "countertrend_selection")
-writeCheck(caseData, "countertrend_year_series")
+  .(country_code, country_name, region_name, year, poverty_pct = pct_below_3, series = "region")]
+writeCheck(rbindlist(list(nationalCase, regionalCase), fill = TRUE), "countertrend_year_series")
 
-# Use exactly the same interval for the national and regional changes.
-caseChanges <- rbindlist(list(
-  case[, .(country_code, region_name, start_year, end_year, label = country_name,
-           series = "national", start_pct, end_pct, change_pp)],
-  case[, .(country_code, region_name, start_year, end_year, label = regionLabels[region_name],
-           series = "region", start_pct = region_start_pct, end_pct = region_end_pct,
-           change_pp = region_change_pp)]
+caseEndpoints <- rbindlist(list(
+  cases[, .(country_code, country_name, region_name, start_year, end_year, series = "national",
+            series_label = country_name, start_pct, end_pct)],
+  cases[, .(country_code, country_name, region_name, start_year, end_year, series = "region",
+            series_label = gsub("[[:space:]]+", " ", regionLabels[region_name]),
+            start_pct = region_start_pct, end_pct = region_end_pct)]
 ))
-caseChanges[, label := trimws(gsub("[[:space:]]+", " ", label))]
-caseChanges[, label := factor(label, levels = rev(unique(label)))]
-# Overleaf title: Verlief die Armutsentwicklung im Land und in der Region gegenläufig?
-# Overleaf caption: Nationale Erhebung und modellierte Regionalquote im selben Zeitraum · Jahre in der CSV
-plot <- ggplot(caseChanges, aes(change_pp, label)) +
-  geom_col() +
-  geom_vline(xintercept = 0) +
-  labs(x = "Gesamtänderung (Prozentpunkte)", y = NULL)
-saveFigureWithData(plot, caseChanges, "03_regionaler_gegenlauf", width = 23, height = 9)
+caseData <- melt(caseEndpoints, id.vars = setdiff(names(caseEndpoints), c("start_pct", "end_pct")),
+                 measure.vars = c("start_pct", "end_pct"), variable.name = "endpoint",
+                 value.name = "poverty_pct")
+caseData[, position := fifelse(endpoint == "start_pct", 1, 2)]
+caseData[, year := fifelse(endpoint == "start_pct", start_year, end_year)]
+caseData[, series_label := vapply(series_label, function(label) {
+  paste(strwrap(label, width = 17), collapse = intToUtf8(10L))
+}, character(1L))]
+caseData[, case_label := factor(sprintf("%s (%d–%d)", country_name, start_year, end_year),
+                                levels = sprintf("%s (%d–%d)", cases$country_name,
+                                                 cases$start_year, cases$end_year))]
+# Overleaf title: Beispiele für eine gegenläufige Armutsentwicklung
+# Overleaf caption: Land und modellierte Regionalquote zu denselben Endjahren · bis zu drei Regionen
+# Case score: the smaller absolute change of the country and region. One case per region, descending score.
+plot <- ggplot(caseData, aes(position, poverty_pct, group = series)) +
+  geom_line(aes(linetype = series), show.legend = FALSE) +
+  geom_point() +
+  geom_text(data = caseData[series == "national" & endpoint == "start_pct"],
+            aes(label = series_label), hjust = 1, nudge_x = -0.07, size = 3) +
+  geom_text(data = caseData[series == "region" & endpoint == "end_pct"],
+            aes(label = series_label), hjust = 0, nudge_x = 0.07, size = 3) +
+  scale_x_continuous(limits = c(0, 3.3), breaks = c(1, 2), labels = c("Anfang", "Ende")) +
+  expand_limits(y = 0) +
+  labs(x = NULL, y = "Armutsquote (%)")
+if (nrow(cases)) plot <- plot + facet_wrap(~ case_label, nrow = 1)
+saveFigureWithData(plot, caseData, "03_regionaler_gegenlauf", width = 30, height = 11)
 
 coverage <- selected[, .(total_countries = .N,
                          subsaharan_countries = sum(region_name == "Sub-Saharan Africa")),
@@ -116,12 +132,11 @@ coverage <- merge(scenarios, coverage, by.x = "id", by.y = "scenario", all.x = T
 coverage[is.na(total_countries), c("total_countries", "subsaharan_countries") := .(0L, 0L)]
 coverage[, scenario_label := factor(label, levels = rev(scenarios$label))]
 # Overleaf title: Wie viele Länder bleiben bei jeder Auswahlregel?
-plot <- ggplot(coverage, aes(total_countries, scenario_label)) +
-  geom_col() +
-  geom_text(aes(label = total_countries), hjust = -0.25) +
-  scale_x_continuous(expand = expansion(mult = c(0, 0.1))) +
-  labs(x = "Anzahl vergleichbarer Länder", y = NULL)
-saveFigureWithData(plot, coverage, "04_laenderauswahl_sensitivitaet", width = 20, height = 10)
+plot <- ggplot(coverage, aes("Vergleichbare Länder", scenario_label, label = total_countries)) +
+  geom_text() +
+  scale_x_discrete(position = "top") +
+  labs(x = NULL, y = NULL)
+saveFigureWithData(plot, coverage, "04_laenderauswahl_sensitivitaet", width = 14, height = 8)
 
 # Show the same countries across scenarios. Add any scenario leaders outside figure 2.
 totalRanks <- ranking[metric == "change_pp",
@@ -179,7 +194,7 @@ plot <- ggplot(relativeData, aes(value, country_label)) +
   labs(x = NULL, y = NULL)
 saveFigureWithData(plot, relativeData, "05_absolut_und_relativ", width = 23, height = 12)
 
-# Keep the focus on whether a different country leads when comparing declines per year.
+# Compare ranks rather than magnitudes, keeping the same set of leading cases in both columns.
 timeMetrics <- ranking[scenario == "baseline" & metric %in% c("change_pp", "annual_change_pp")]
 illustrated <- unique(c(
   head(timeMetrics[metric == "change_pp" & value < 0][order(value, country_code), country_code], 3L),
@@ -187,14 +202,16 @@ illustrated <- unique(c(
 ))
 timeData <- timeMetrics[country_code %in% illustrated]
 timeData[, country_label := sprintf("%s (%d J.)", country_name, years_elapsed)]
-countryOrder <- timeData[metric == "change_pp"][order(-value, country_code), country_label]
-timeData[, country_label := factor(country_label, levels = countryOrder)]
 timeData[, metric_label := factor(metric, levels = c("change_pp", "annual_change_pp"),
-                                   labels = c("Gesamt (Prozentpunkte)", "Pro Jahr (Prozentpunkte)"))]
-# Overleaf title: Wo ist der Rückgang insgesamt und pro Jahr am stärksten?
-# Overleaf caption: Dieselben Länder in beiden Feldern · Intervalllänge beim Land
-plot <- ggplot(timeData, aes(value, country_label)) +
-  geom_col() +
-  facet_wrap(~ metric_label, scales = "free_x") +
-  labs(x = NULL, y = NULL)
-saveFigureWithData(plot, timeData, "06_insgesamt_und_pro_jahr", width = 23, height = 12)
+                                   labels = c("Insgesamt", "Pro Jahr"))]
+# Overleaf title: Wie ändert sich der Rang, wenn wir den Rückgang pro Jahr betrachten?
+# Overleaf caption: Rang 1 ist der stärkste Rückgang · Rang in der gesamten Vergleichsauswahl · Laufzeit am Ländernamen
+plot <- ggplot(timeData, aes(metric_label, rank_decline, group = country_code)) +
+  geom_line() +
+  geom_point() +
+  geom_text(data = timeData[metric == "change_pp"],
+            aes(label = country_label), hjust = 1, nudge_x = -0.06) +
+  scale_x_discrete(position = "top", expand = expansion(add = c(1.05, 0.3))) +
+  scale_y_reverse(breaks = scales::breaks_width(1)) +
+  labs(x = NULL, y = "Rang beim Rückgang")
+saveFigureWithData(plot, timeData, "06_insgesamt_und_pro_jahr", width = 22, height = 11)

@@ -28,13 +28,13 @@ with the same basename and the values used to draw it. The plots use ggplot2's s
 | --- | --- |
 | `01_regionale_verlaeufe` | Published 3-dollar estimates for the seven World Bank regions, 1990–2024. |
 | `02_laendervergleich` | Up to five largest falls and rises in total percentage points in the baseline selection, with both endpoints and survey metadata. |
-| `03_regionaler_gegenlauf` | Two total changes in percentage points over the same years, one national and one regional. The complete series is in the checks. |
-| `04_laenderauswahl_sensitivitaet` | One country count per selection rule. The CSV also records the number from Sub-Saharan Africa. |
+| `03_regionaler_gegenlauf` | National and regional endpoints for up to three opposite-direction cases, one per region. Cases are ranked by the smaller of the two absolute changes. The complete series is in the checks. |
+| `04_laenderauswahl_sensitivitaet` | A table giving one country count per selection rule. The CSV also records the number from Sub-Saharan Africa. |
 | `04b_laender_je_auswahlregel` | Rank by direction and inclusion in each scenario, for the countries in figure 2 and any additional scenario leaders. A dash means excluded. |
 | `05_absolut_und_relativ` | The three largest increases in percentage points and the three largest relative increases, shown in both units with their initial quotes. |
-| `06_insgesamt_und_pro_jahr` | The three largest overall falls and the three largest annual falls, shown in both units with their elapsed years. |
-| `07_erhebungsarten` | Availability of income and consumption data by region, based on the latest national report in 2015–2024. Countries with both contribute to each panel. |
-| `08_einkommen_und_konsum` | One median per country from same-country, same-reporting-year income–consumption pairs. Individual pairs are in the checks. |
+| `06_insgesamt_und_pro_jahr` | A rank comparison for the three largest overall falls and the three largest annual falls. The CSV keeps both magnitudes and elapsed years. |
+| `07_erhebungsarten` | A table of income and consumption availability by region, based on the latest national report in 2015–2024. Countries with both contribute to each column. |
+| `08_einkommen_und_konsum` | One point per country for the median difference across same-country, same-reporting-year income–consumption pairs. Individual pairs are in the checks. |
 | `09_alternative_armutsgrenzen` | The same published world series for each of the 3-, 4.20- and 8.30-dollar lines. |
 
 `output/checks/` contains input checksums, R session information, regional and world endpoints, and the
