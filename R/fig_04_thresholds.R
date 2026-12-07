@@ -17,7 +17,7 @@ writeCheck(thresholdYears, "world_threshold_reference_years")
 
 lastYear <- max(worldThresholds$year)
 # Overleaf title: Wie verändert sich die globale Armut bei höheren Grenzen?
-# Overleaf caption: Modellierte Weltreihe · internationale Dollar pro Tag in Kaufkraft von 2021
+# Overleaf caption: Modellierte Weltreihe für Armutsgrenzen in internationalen Dollar pro Tag (Kaufkraft von 2021)
 plot <- ggplot(worldThresholds, aes(year, poverty_pct, group = threshold_label)) +
   geom_line() +
   geom_text(data = worldThresholds[year == lastYear], aes(label = threshold_label),

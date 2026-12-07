@@ -82,7 +82,7 @@ extremeChanges <- rbindlist(list(
 setorder(extremeChanges, change_pp, country_code)
 extremeChanges[, country_label := factor(country_name, levels = country_name)]
 # Overleaf title: Größte Rückgänge und Anstiege der Armutsquote
-# Overleaf caption: Gemeinsame tatsächliche Anfangs- und Endjahre · bis zu fünf Länder je Richtung
+# Overleaf caption: Gemeinsame Anfangs- und Endjahre. Bis zu fünf Länder je Richtung.
 plot <- ggplot(extremeChanges, aes(change_pp, country_label)) +
   geom_col() +
   geom_vline(xintercept = 0) +
@@ -128,7 +128,7 @@ caseData[, case_label := factor(sprintf("%s (%d–%d)", country_name, start_year
                                 levels = sprintf("%s (%d–%d)", cases$country_name,
                                                  cases$start_year, cases$end_year))]
 # Overleaf title: Beispiele für eine gegenläufige Armutsentwicklung
-# Overleaf caption: Land und modellierte Regionalquote zu denselben Endjahren · bis zu drei Regionen
+# Overleaf caption: Land und Region werden jeweils in denselben beiden Jahren verglichen.
 # Case score: the smaller absolute change of the country and region. One case per region, descending score.
 plot <- ggplot(caseData, aes(position, poverty_pct, group = series)) +
   geom_line(aes(linetype = series), show.legend = FALSE) +
@@ -159,39 +159,40 @@ coverage <- coverage[order(survey_band)]
 coverage[, duration_label := fifelse(is.na(median_years), "–", labelNum(median_years))]
 coverage[, row := .I]
 # Overleaf title: Wie viele Länderreihen haben 2, 3, 4, 5 oder mehr Erhebungen?
-# Overleaf caption: Je Land die längste vergleichbare Reihe im Zeitraum 1990–2024 · Gruppen sind disjunkt
+# Overleaf caption: Je Land zählt die längste vergleichbare Reihe zwischen 1990 und 2024.
 plot <- ggplot(coverage, aes(y = row)) +
   geom_text(aes(x = 0, label = survey_band), hjust = 0) +
   geom_text(aes(x = 1.45, label = countries), hjust = 1) +
   geom_text(aes(x = 2.9, label = duration_label), hjust = 1) +
   annotate("text", x = c(0, 1.45, 2.9), y = -0.07,
-           label = c("Erhebungen je Reihe", "Länder", "Dauer (Jahre)\nMedian"),
+           label = c("Erhebungen je Land", "Zahl der Länder", "Abstand in Jahren (Median)"),
            hjust = c(0, 1, 1), fontface = "bold") +
   annotate("segment", x = 0, xend = 2.9, y = 0.52, yend = 0.52, linewidth = 0.3) +
   scale_x_continuous(limits = c(-0.02, 2.92)) +
   scale_y_reverse(limits = c(nrow(coverage) + 0.4, -0.75))
 coverageName <- "04_laenderauswahl_sensitivitaet"
-saveFigureWithData(plot, coverage, coverageName, width = 13, height = 6.7, plotTheme = theme_void())
+saveFigureWithData(plot, coverage, coverageName, width = 17, height = 6.7, plotTheme = theme_void())
 writeLines(enc2utf8(c(
   "\\begin{tabular}{@{}lrr@{}}",
-  "Erhebungen je Reihe & Länder & Dauer (Jahre), Median \\\\",
+  "Erhebungen je Land & Zahl der Länder & Abstand in Jahren (Median) \\\\",
   "\\hline",
   sprintf("%s & %d & %s \\\\", sub("–", "--", coverage$survey_band), coverage$countries,
           coverage$duration_label),
   "\\end{tabular}"
 )), file.path("output/figures", paste0(coverageName, ".tex")), useBytes = TRUE)
 
-full[, group_median_pp := median(annual_change_pp), by = survey_band]
-medians <- unique(full[, .(survey_band, group_median_pp)])
-# Overleaf title: Wie unterscheiden sich die jährlichen Armutsveränderungen nach Zahl der Erhebungen?
-# Overleaf caption: Ein Punkt je Land · schwarze Rauten zeigen den Gruppenmedian · Intervall je Land unterschiedlich
-plot <- ggplot(full, aes(annual_change_pp, survey_band)) +
+medians <- full[, .(countries = .N, median_annual_change_pp = median(annual_change_pp)),
+                by = survey_band][order(survey_band)]
+# Overleaf title: Die Armutsquote sinkt im Median in allen Gruppen
+# Overleaf caption: Jeder Punkt zeigt den Median einer Gruppe. Null bedeutet keine Veränderung.
+plot <- ggplot(medians, aes(median_annual_change_pp, survey_band)) +
   geom_vline(xintercept = 0) +
-  geom_point(alpha = 0.35, position = position_jitter(width = 0, height = 0.18, seed = 1L)) +
-  geom_point(data = medians, aes(x = group_median_pp), colour = "black", shape = 18, size = 2.8) +
+  geom_point(size = 3) +
+  expand_limits(x = 0) +
+  scale_x_continuous(labels = labelNum) +
   scale_y_discrete(limits = rev(surveyBands), drop = FALSE) +
-  labs(x = "Durchschnittliche Änderung pro Jahr (Prozentpunkte)", y = "Erhebungen je Länderreihe")
-saveFigureWithData(plot, full, "04b_laender_je_auswahlregel", width = 22, height = 13)
+  labs(x = "Änderung der Armutsquote (Prozentpunkte pro Jahr)", y = "Erhebungen je Land")
+saveFigureWithData(plot, medians, "04b_laender_je_auswahlregel", width = 22, height = 11)
 
 # Show the three largest increases under either measure, on the same eligible countries.
 positiveChanges <- common[change_pp > 0 & !is.na(relative_change_pct)]
@@ -209,7 +210,7 @@ relativeData[, country_label := factor(country_label, levels = relativeOrder)]
 relativeData[, metric_label := factor(metric, levels = c("change_pp", "relative_change_pct"),
                                        labels = c("Prozentpunkte", "Relativ zum Start (%)"))]
 # Overleaf title: Welcher Anstieg ist in Prozentpunkten und relativ am größten?
-# Overleaf caption: Dieselben Länder und Endjahre in beiden Feldern · Anfangsquote beim Land
+# Overleaf caption: Beide Felder zeigen dieselben Länder und Jahre. Die Anfangsquote steht beim Ländernamen.
 plot <- ggplot(relativeData, aes(value, country_label)) +
   geom_col() +
   facet_wrap(~ metric_label, scales = "free_x") +
@@ -243,7 +244,7 @@ metricPoints[, unit := fifelse(metric %in% c("change_pp", "annual_change_pp"),
 
 # Overleaf title (06): Wie unterscheiden sich die Änderungen in Prozentpunkten insgesamt und pro Jahr?
 # Overleaf title (06b): Wie unterscheiden sich die relativen Änderungen insgesamt und pro Jahr?
-# Overleaf caption: Dieselben Länder und Erhebungsjahre in beiden Grafiken · längste vergleichbare Reihe je Land
+# Overleaf caption: Beide Grafiken verwenden die längste vergleichbare Reihe je Land.
 # Each panel has its own x scale. A final quote of zero gives −100 % for both relative measures.
 figureNames <- c("Prozentpunkte" = "06_insgesamt_und_pro_jahr",
                  "Relativ (%)" = "06b_relativ_insgesamt_und_pro_jahr")
@@ -253,6 +254,6 @@ for (figureUnit in names(figureNames)) {
     geom_vline(xintercept = 0, colour = "grey40") +
     geom_point(size = 2.8) +
     facet_wrap(~ period_label, scales = "free_x", nrow = 1) +
-    labs(x = sprintf("Änderung · %s", figureUnit), y = NULL)
+    labs(x = sprintf("Änderung (%s)", figureUnit), y = NULL)
   saveFigureWithData(plot, figureData, figureNames[[figureUnit]], width = 23, height = 11)
 }

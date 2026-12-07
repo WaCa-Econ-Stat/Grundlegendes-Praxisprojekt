@@ -13,7 +13,7 @@ endpointChanges[, change_pp := end_pct - start_pct]
 writeCheck(endpointChanges, "world_and_region_endpoints")
 
 # Overleaf title: Extreme Armut nach Weltbankregion
-# Overleaf caption: Modellierte Regionalreihen · 3 internationale Dollar pro Tag (Kaufkraft 2021)
+# Overleaf caption: Modellierte Regionalreihen für die Grenze von 3 internationalen Dollar pro Tag (Kaufkraft von 2021)
 plot <- ggplot(regionalTrends, aes(year, pct_below_3)) +
   geom_line() +
   expand_limits(y = 0) +

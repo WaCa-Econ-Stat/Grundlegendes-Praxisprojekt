@@ -93,21 +93,24 @@
 \note{Uganda +3,9 gegenüber −2,0 Prozentpunkten in Subsahara-Afrika im selben Zeitraum. Jedes Feld verbindet zwei Endpunkte für Land und Region. Die Beispiele stammen aus verschiedenen Regionen. Ein gegenläufiger Verlauf liefert keine kausale Erklärung.\par\smallskip\textbf{Quelle}\enspace{}Kursdatensatz mit Daten aus Weltbank PIP und Our World in Data}
 \end{frame}
 % Folienzweck: Die Erhebungsdichte und die unterschiedlichen Intervalle offenlegen
-\begin{frame}{Erhebungszahl und Länge der Länderreihen}
-\framesubtitle{Längste vergleichbare Reihe je Land · 143 Länder innerhalb von 1990–2024}
+\begin{frame}{Wie viele Erhebungen liegen je Land vor?}
+\framesubtitle{Je Land zählt die längste vergleichbare Reihe zwischen 1990 und 2024.}
 \begin{center}
 \renewcommand{\arraystretch}{1.2}
 \IfFileExists{figures/04_laenderauswahl_sensitivitaet.tex}
   {\input{figures/04_laenderauswahl_sensitivitaet.tex}}
   {\input{../output/figures/04_laenderauswahl_sensitivitaet.tex}}
 \end{center}
-\note{Die Gruppen sind disjunkt. Die Erhebungszahl umfasst beide Endpunkte. Pro Land zählt genau eine Reihe, die längste durchgehend vergleichbare Reihe.}
+\begin{center}
+\small 25 Länder haben genau zwei Erhebungen. Dazwischen liegen typischerweise fünf Jahre.
+\end{center}
+\note{Die Tabelle umfasst 143 Länder. Die Erhebungszahl schließt die erste und letzte Erhebung ein. Der Abstand ist die Differenz zwischen deren Berichtsjahren. Jede Länderreihe zählt in genau einer Gruppe. Der Median kennzeichnet den mittleren Abstand unter den Ländern derselben Gruppe.}
 \end{frame}
-% Folienzweck: Die Streuung der jährlichen Änderungen in den Erhebungsgruppen zeigen
-\begin{frame}{Jährliche Veränderung nach Erhebungszahl}
-\framesubtitle{Ein Punkt je Land · schwarze Raute für den Median der Gruppe}
+% Folienzweck: Die typische jährliche Änderung je Gruppe an der Nulllinie einordnen
+\begin{frame}{Die Armutsquote sinkt im Median in allen Gruppen}
+\framesubtitle{Jeder Punkt zeigt den Median einer Gruppe. Null bedeutet keine Veränderung.}
 \largechart{04b_laender_je_auswahlregel.pdf}
-\note{Ein Punkt je Land. Die schwarze Raute zeigt den Median der Gruppe. Die absolute Gesamtänderung ist die Endpunktdifferenz in Prozentpunkten. Die absolute Jahresänderung teilt sie durch die verstrichenen Jahre und ist hier dargestellt. Die relative Gesamtänderung setzt die Endpunktdifferenz zur Anfangsquote ins Verhältnis. Die relative Jahresrate ist die konstante jährliche Rate zwischen den Endpunkten. Beide relativen Maße setzen eine positive Anfangsquote voraus. Beim gemeinsamen Zeitraum verändert die Umrechnung auf Jahreswerte die jeweilige Rangfolge nicht. Die ergänzenden R-Grafiken zu diesen Maßvergleichen liegen im Projektordner. Gruppen unterscheiden sich auch nach Ländern und Zeiträumen. Das Diagramm beschreibt keinen Effekt zusätzlicher Erhebungen.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
+\note{Für jedes Land wird die jährliche Änderung aus der ersten und letzten Quote seiner Reihe berechnet. Gezeigt wird der Median dieser Länderwerte je Gruppe. Ein negativer Wert bedeutet eine gesunkene Armutsquote. Die absolute Gesamtänderung ist die Endpunktdifferenz in Prozentpunkten. Die absolute Jahresänderung teilt sie durch die verstrichenen Jahre und ist hier dargestellt. Die relative Gesamtänderung setzt die Endpunktdifferenz zur Anfangsquote ins Verhältnis. Die relative Jahresrate ist die konstante jährliche Rate zwischen den Endpunkten. Beide relativen Maße setzen eine positive Anfangsquote voraus. Beim gemeinsamen Zeitraum verändert die Umrechnung auf Jahreswerte die jeweilige Rangfolge nicht. Die ergänzenden R-Grafiken zu diesen Maßvergleichen liegen im Projektordner. Gruppen unterscheiden sich auch nach Ländern und Zeiträumen. Das Diagramm beschreibt keinen Effekt zusätzlicher Erhebungen.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
 \end{frame}
 \section{Frage 2}
 \begin{frame}[c]
@@ -131,13 +134,13 @@
 \end{frame}
 % Folienzweck: Zeigen, wie stark die Vergleichsstichprobe regional konzentriert ist
 \begin{frame}{Regionale Abdeckung des Paarvergleichs}
-\framesubtitle{88 Länder-Jahr-Paare aus 19 Ländern · davon 15 Länder in Europa und Zentralasien}
+\framesubtitle{88 Länder-Jahr-Paare aus 19 Ländern. 15 Länder liegen in Europa und Zentralasien.}
 \largechart{07_erhebungsarten.pdf}
 \note{88 Länder-Jahr-Paare aus 19 Ländern. 15 Länder liegen in Europa und Zentralasien. Vergleichszeitraum 1990–2024. Ein Land zählt in dieser Grafik einmal, sobald mindestens ein Paar vorliegt.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
 \end{frame}
 % Folienzweck: Die Unterschiede innerhalb und zwischen Ländern direkt zeigen
 \begin{frame}{Differenz zwischen Einkommen und Konsum}
-\framesubtitle{Transparente Punkte für einzelne Länder-Jahr-Paare · schwarze Rauten für Ländermediane}
+\framesubtitle{Punkte zeigen Länder-Jahr-Paare. Schwarze Rauten markieren die Ländermediane.}
 \largechart{08_einkommen_und_konsum.pdf}
 \note{In 18 von 19 Vergleichsländern ist der Median der Paardifferenzen positiv. Transparente Punkte zeigen Länder-Jahr-Paare, schwarze Rauten den Ländermedian. Bei 15 Paaren stimmen zusätzlich Erhebungsbezeichnung, tatsächliches Erhebungsjahr und geografische Abdeckung überein. Das belegt keine Identität der Stichproben und erlaubt keine kausale Interpretation.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
 \end{frame}

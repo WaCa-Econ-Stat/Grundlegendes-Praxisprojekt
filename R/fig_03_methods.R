@@ -38,7 +38,7 @@ regionAxis <- regionalMethods[, .(n = first(region_total)), by = region_name]
 regionAxis[, axis_name := sprintf("%s\n(n = %d Länder)", regionLabels[region_name], n)]
 
 # Overleaf title: Erhebungsarten nach Weltbankregion
-# Overleaf caption: Jüngstes nationales Erhebungsjahr je Land innerhalb von 2015–2024 · Länder zählen einmal
+# Overleaf caption: Jedes Land zählt einmal mit seinem jüngsten nationalen Erhebungsjahr zwischen 2015 und 2024.
 plot <- ggplot(regionalMethods, aes(region, share_pct, fill = method, group = method)) +
   geom_col(width = 0.65, position = position_stack(reverse = TRUE)) +
   geom_text(aes(label = share_label, colour = label_colour),
@@ -113,7 +113,7 @@ writeCheck(pairGroups[, .(n_pairs = .N, median_pp = median(difference_pp)),
 pairPlotData <- merge(pairs, countryMedians[, .(country_code, country_label, n_pairs, median_pp)],
                       by = "country_code")
 # Overleaf title: Wie unterscheiden sich Einkommens- und Konsumquoten innerhalb eines Landes?
-# Overleaf caption: Transparente Punkte sind Länder-Jahr-Paare · schwarze Rauten zeigen den Ländermedian
+# Overleaf caption: Punkte zeigen Länder-Jahr-Paare. Schwarze Rauten markieren die Ländermediane.
 # Jitter only within a country's row to reveal overlaps; x stays at the exact difference in percentage points.
 plot <- ggplot(pairPlotData, aes(difference_pp, country_label)) +
   geom_vline(xintercept = 0) +
