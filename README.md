@@ -27,26 +27,45 @@ with the same basename and the values used to draw it. The plots use ggplot2's s
 | Figure | Data behind it |
 | --- | --- |
 | `01_regionale_verlaeufe` | Published 3-dollar estimates for the seven World Bank regions, 1990–2024. |
-| `02_laendervergleich` | Up to five largest falls and rises in total percentage points in the baseline selection, with both endpoints and survey metadata. |
-| `03_regionaler_gegenlauf` | National and regional endpoints for up to three opposite-direction cases, one per region. Cases are ranked by the smaller of the two absolute changes. The complete series is in the checks. |
-| `04_laenderauswahl_sensitivitaet` | Compact table of the two endpoint search windows, minimum survey counts over the full comparison interval and eligible countries. A `.tex` fragment is available alongside the PDF and PNG. The CSV also records the country count from Sub-Saharan Africa. |
-| `04b_laender_je_auswahlregel` | Rank by direction and inclusion in each scenario, for the countries in figure 2 and any additional scenario leaders. A dash means excluded. |
-| `05_absolut_und_relativ` | The three largest increases in percentage points and the three largest relative increases, shown in both units with their initial quotes. |
-| `06_insgesamt_und_pro_jahr` | Compact table of overall and annual changes for the largest declines by either measure, with the actual comparison years and the strongest decline bold in each column. |
+| `02_laendervergleich` | Up to five largest falls and rises in percentage points, using the same actual reporting years for every country. |
+| `03_regionaler_gegenlauf` | National and regional endpoints for up to three opposite-direction cases within the common period, one per region. Cases are ranked by the smaller of the two absolute changes. The complete series is in the checks. |
+| `04_laenderauswahl_sensitivitaet` | Country counts and median interval lengths by the number of surveys in each country's longest comparable series. A `.tex` fragment accompanies the PDF and PNG. |
+| `04b_laender_je_auswahlregel` | One annual percentage-point change per country from its longest comparable series, grouped by the number of surveys, with a median for each group. |
+| `05_absolut_und_relativ` | The three largest increases in percentage points and the three largest relative increases in the common period, shown in both units with their initial quotes. |
+| `06_insgesamt_und_pro_jahr` | Overall and annual changes based on countries' longest comparable series. Actual comparison years and both measures are shown for the largest declines by either measure. |
 | `07_erhebungsarten` | Number of countries in each region with at least one income–consumption pair in the same reporting year, using the same pairs as figure 8. |
 | `08_einkommen_und_konsum` | All same-country, same-reporting-year income–consumption pairs as transparent points, with the median per country in black. Jitter is vertical only, so the plotted differences on the x-axis remain exact. |
 | `09_alternative_armutsgrenzen` | The same published world series for each of the 3-, 4.20- and 8.30-dollar lines. |
 
-`output/checks/` contains input checksums, R session information, regional and world endpoints, and the
-reference years for the threshold comparison. `country_scenarios.csv` records the selection rules.
-`country_selection.csv` lists every country and method examined in every scenario, including the years,
-the number of surveys and the first exclusion reason. `country_scenario_membership.csv` tracks entry,
-exit and changes of endpoints or method relative to the baseline. `country_change_rankings.csv` gives
-the total, annual and relative changes and ranks for every included country. A relative change is
-missing when the initial quote is zero. `survey_method_coverage_countries.csv` records country-level
-categories, `survey_method_coverage_regions.csv` has the four-category counts, and `survey_method_pairs.csv`
-keeps both surveys' values and metadata. `survey_pair_coverage_countries.csv` records which countries could form a pair. `survey_method_metadata_sensitivity.csv` gives results with and without restricting the
-metadata for the overlapping countries. The national 3-dollar quotes use `100 * headcount`.
+## Country selection
+
+All national comparisons use the 1990–2024 course data. A series is bounded by the welfare measure
+and a continuous spell with a known PIP comparability code. A break or missing code splits the spell.
+The common period uses exact reporting years. Among every eligible pair of years, it maximizes the
+number of World Bank regions represented, then the number of eligible countries, then the duration.
+An earlier start breaks any remaining tie. If a country has more than one eligible measure within
+that common period, the series with more surveys wins, followed by OWID endpoint coverage, then
+the welfare measure in alphabetical order.
+
+The full-period comparison selects the longest comparable spell available to each country within
+1990–2024. The actual endpoints are the first and last eligible surveys in that spell. Exact survey
+counts and cumulative thresholds are exported. The plots group rows into 2, 3, 4, 5, 6–9, 10–19 and 20+ surveys.
+Groups can cover different countries and intervals. Annual change is the endpoint change divided
+by elapsed years. A relative change is undefined when the initial quote is zero. National 3-dollar
+quotes use `100 * headcount`.
+
+`output/checks/` contains input checksums, R session information and the following audit data:
+
+- `country_common_period_candidates.csv` records coverage and duration for every candidate period.
+- `country_comparable_survey_rows.csv` records the underlying surveys and their spell IDs.
+- `country_selection.csv` records eligible intervals and flags the common and longest selections.
+- `country_scenario_membership.csv` records the longest included series per country and whether it also appears in the common period.
+- `country_survey_counts.csv` lists exact and cumulative counts of series by survey frequency.
+- `country_change_rankings.csv` gives total, annual and relative changes and ranks for both comparisons.
+- `survey_method_pairs.csv` gives the survey values and metadata for each income–consumption pair.
+  `survey_pair_coverage_countries.csv` records which countries could form a pair, and
+  `survey_method_metadata_sensitivity.csv` gives results with and without restricting the metadata
+  for the overlapping countries.
 
 ## Layout
 ```
