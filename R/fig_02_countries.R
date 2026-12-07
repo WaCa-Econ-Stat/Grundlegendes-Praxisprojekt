@@ -131,29 +131,34 @@ coverage <- selected[, .(total_countries = .N,
 coverage <- merge(scenarios, coverage, by.x = "id", by.y = "scenario", all.x = TRUE)
 coverage[is.na(total_countries), c("total_countries", "subsaharan_countries") := .(0L, 0L)]
 coverage <- coverage[match(scenarios$id, id)]
-coverage[, window_label := fifelse(tolerance == 0L, "Exakte Jahre",
-                                   sprintf("±%d %s", tolerance, fifelse(tolerance == 1L, "Jahr", "Jahre")))]
+# Each target has its own search window. The minimum applies to the whole selected interval.
+coverage[, start_window := fifelse(tolerance == 0L, as.character(target_start),
+                                   sprintf("%d–%d", target_start - tolerance, target_start + tolerance))]
+coverage[, end_window := fifelse(tolerance == 0L, as.character(target_end),
+                                 sprintf("%d–%d", target_end - tolerance, target_end + tolerance))]
 coverage[, row := .I]
 # Overleaf title: Wie viele Länder bleiben bei jeder Auswahlregel?
+# Overleaf caption: Die Mindestzahl zählt die beiden Endpunkte und die Erhebungen dazwischen.
 plot <- ggplot(coverage, aes(y = row)) +
-  geom_text(aes(x = 0, label = window_label), hjust = 0) +
-  geom_text(aes(x = 1.65, label = minimum_surveys), hjust = 1) +
-  geom_text(aes(x = 2.45, label = total_countries), hjust = 1) +
-  annotate("text", x = c(0, 1.65, 2.45), y = 0,
-           label = c("Jahresfenster", "Mind. Erhebungen", "Länder"),
-           hjust = c(0, 1, 1), fontface = "bold") +
-  annotate("segment", x = 0, xend = 2.45, y = 0.48, yend = 0.48, linewidth = 0.3) +
-  scale_x_continuous(limits = c(-0.02, 2.47)) +
-  scale_y_reverse(limits = c(nrow(coverage) + 0.4, -0.35))
+  geom_text(aes(x = 0, label = start_window), hjust = 0) +
+  geom_text(aes(x = 1.15, label = end_window), hjust = 0) +
+  geom_text(aes(x = 3.2, label = minimum_surveys), hjust = 1) +
+  geom_text(aes(x = 4.0, label = total_countries), hjust = 1) +
+  annotate("text", x = c(0, 1.15, 3.2, 4.0), y = -0.07,
+           label = c("Startfenster", "Endfenster", "Mind. Erhebungen\nim Intervall", "Länder"),
+           hjust = c(0, 0, 1, 1), fontface = "bold") +
+  annotate("segment", x = 0, xend = 4.0, y = 0.52, yend = 0.52, linewidth = 0.3) +
+  scale_x_continuous(limits = c(-0.02, 4.02)) +
+  scale_y_reverse(limits = c(nrow(coverage) + 0.4, -0.75))
 coverageName <- "04_laenderauswahl_sensitivitaet"
-saveFigureWithData(plot, coverage, coverageName, width = 11, height = 5, plotTheme = theme_void())
+saveFigureWithData(plot, coverage, coverageName, width = 15, height = 5.3, plotTheme = theme_void())
 
-latexWindow <- sub("^±([0-9]+)", "$\\\\pm \\1$", coverage$window_label)
 writeLines(enc2utf8(c(
-  "\\begin{tabular}{@{}lrr@{}}",
-  "Jahresfenster & Mind. Erhebungen & Länder \\\\",
+  "\\begin{tabular}{@{}llrr@{}}",
+  "Startfenster & Endfenster & Mind. Erhebungen im Intervall & Länder \\\\",
   "\\hline",
-  sprintf("%s & %d & %d \\\\", latexWindow, coverage$minimum_surveys, coverage$total_countries),
+  sprintf("%s & %s & %d & %d \\\\", sub("–", "--", coverage$start_window),
+          sub("–", "--", coverage$end_window), coverage$minimum_surveys, coverage$total_countries),
   "\\end{tabular}"
 )), file.path("output/figures", paste0(coverageName, ".tex")), useBytes = TRUE)
 
