@@ -77,35 +77,45 @@ membership <- merge(countryScope, full[, .(country_code, welfare_type, spell_id,
 membership[, has_comparable_series := !is.na(n_surveys)]
 writeCheck(membership, "country_scenario_membership")
 
-# Take at most five annual rises and five annual falls per rule.
+# Take at most five rises and five falls per measure and rule.
 # Country code breaks any ties at the display cutoff.
-annualLeaders <- selected[, rbindlist(list(
-  head(.SD[annual_change_pp < 0][order(annual_change_pp, country_code)], 5L),
-  head(.SD[annual_change_pp > 0][order(-annual_change_pp, country_code)], 5L)
-)), by = scenario]
-annualLeaders <- merge(annualLeaders, rules[, .(scenario, minimum_surveys, minimum_years)],
-                       by = "scenario", sort = FALSE)
-annualLimits <- range(c(0, annualLeaders$annual_change_pp))
-annualLabels <- scales::label_number(accuracy = 0.01, decimal.mark = ",")
-# Overleaf title (02): Größte Anstiege und Rückgänge pro Jahr
+# Overleaf title (02/04b/04c): Größte Anstiege und Rückgänge pro Jahr
+# Overleaf title (with _gesamt suffix): Größte Anstiege und Rückgänge insgesamt
 # Overleaf caption (02): Je Land die längste vergleichbare Reihe mit mindestens zwei Erhebungen.
 # Overleaf caption (04b): Die gleiche Auswertung mit mindestens vier Erhebungen je Reihe.
 # Overleaf caption (04c): Die gleiche Auswertung mit einem Abstand von mindestens zehn Jahren.
-for (i in seq_len(nrow(rules))) {
-  figureData <- annualLeaders[scenario == rules$scenario[i]]
-  setorder(figureData, annual_change_pp, country_code)
-  figureData[, country_label := sprintf("%s (%d–%d)", country_name, start_year, end_year)]
-  figureData[, country_label := factor(country_label, levels = country_label)]
-  figureData[, change_label := annualLabels(annual_change_pp)]
-  plot <- ggplot(figureData, aes(annual_change_pp, country_label)) +
-    geom_col() +
-    geom_vline(xintercept = 0) +
-    geom_text(aes(label = change_label, hjust = fifelse(annual_change_pp < 0, 1.15, -0.15)),
-              size = 3) +
-    scale_x_continuous(limits = annualLimits, labels = labelNum,
-                       expand = expansion(mult = 0.10)) +
-    labs(x = "Änderung der Armutsquote (Prozentpunkte pro Jahr)", y = NULL)
-  saveFigureWithData(plot, figureData, rules$figure[i], width = 23, height = 14)
+axisLabels <- c(
+  annual_change_pp = "Änderung der Armutsquote (Prozentpunkte pro Jahr)",
+  change_pp = "Änderung der Armutsquote insgesamt (Prozentpunkte)"
+)
+changeLabels <- scales::label_number(accuracy = 0.01, decimal.mark = ",")
+for (measure in names(axisLabels)) {
+  leaders <- selected[, rbindlist(list(
+    head(.SD[get(measure) < 0][order(get(measure), country_code)], 5L),
+    head(.SD[get(measure) > 0][order(-get(measure), country_code)], 5L)
+  )), by = scenario]
+  leaders <- merge(leaders, rules[, .(scenario, minimum_surveys, minimum_years)],
+                   by = "scenario", sort = FALSE)
+  limits <- range(c(0, leaders[[measure]]))
+
+  for (i in seq_len(nrow(rules))) {
+    figureData <- leaders[scenario == rules$scenario[i]]
+    setorderv(figureData, c(measure, "country_code"))
+    figureData[, country_label := sprintf("%s (%d–%d)", country_name, start_year, end_year)]
+    figureData[, country_label := factor(country_label, levels = country_label)]
+    figureData[, change_label := changeLabels(get(measure))]
+    plot <- ggplot(figureData, aes(.data[[measure]], country_label)) +
+      geom_col() +
+      geom_vline(xintercept = 0) +
+      geom_text(aes(label = change_label, hjust = fifelse(.data[[measure]] < 0, 1.15, -0.15)),
+                size = 3) +
+      scale_x_continuous(limits = limits, labels = labelNum,
+                         expand = expansion(mult = 0.10)) +
+      labs(x = axisLabels[[measure]], y = NULL)
+    figureName <- rules$figure[i]
+    if (measure == "change_pp") figureName <- paste0(figureName, "_gesamt")
+    saveFigureWithData(plot, figureData, figureName, width = 23, height = 14)
+  }
 }
 
 # Give priority to clear movements on both sides. Take at most one case per region.

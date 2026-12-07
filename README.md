@@ -27,11 +27,11 @@ with the same basename and the values used to draw it. The plots use ggplot2's s
 | Figure | Data behind it |
 | --- | --- |
 | `01_regionale_verlaeufe` | Published 3-dollar estimates for the seven World Bank regions, 1990–2024. |
-| `02_laendervergleich` | Up to five largest annual falls and rises in percentage points, using the longest comparable series per country. |
+| `02_laendervergleich` and `02_laendervergleich_gesamt` | Up to five largest falls and rises in percentage points, ranked separately by annual and total change, using the longest comparable series per country. |
 | `03_regionaler_gegenlauf` | National and regional endpoints for up to three opposite-direction cases within each country’s actual endpoint years, one per region. Cases are ranked by the smaller absolute annual change. The complete series is in the checks. |
 | `04_laenderauswahl_sensitivitaet` | Country counts and median interval lengths by the number of surveys in each country's longest comparable series. A `.tex` fragment accompanies the PDF and PNG. |
-| `04b_mindestzahl_erhebungen` | The same annual ranking after requiring at least four surveys per series. |
-| `04c_mindestdauer` | The same annual ranking after requiring at least ten years between endpoints. |
+| `04b_mindestzahl_erhebungen` and `04b_mindestzahl_erhebungen_gesamt` | The same two rankings after requiring at least four surveys per series. |
+| `04c_mindestdauer` and `04c_mindestdauer_gesamt` | The same two rankings after requiring at least ten years between endpoints. |
 | `05_absolut_und_relativ` | The three largest increases in percentage points and the three largest relative increases from the longest comparable series, shown in both units with their initial quotes. |
 | `06_insgesamt_und_pro_jahr` | Two country dot plots for the same countries' longest comparable series, showing total and annual change in percentage points. |
 | `06b_relativ_insgesamt_und_pro_jahr` | Same countries and ordering as figure 6, showing total and annual relative percent changes. Each panel has its own x scale. |
@@ -48,11 +48,11 @@ The baseline selects the longest comparable interval for each country using at l
 The sensitivity comparisons require either at least four surveys or at least ten years between endpoints.
 The filter is applied before selection. Ties in length favour more surveys, more OWID endpoints,
 an earlier start and then alphabetical welfare type. Countries and endpoints can differ across rules.
-All three extreme-change plots use the same axis. The coverage table groups the baseline by the
+The three rules share an axis scale within each measure. The coverage table groups the baseline by the
 number of surveys, and the checks retain exact survey counts.
 
-Annual change in percentage points is the endpoint
-change divided by elapsed years. Total relative change is `100 * (end / start - 1)` and the compound
+Total change in percentage points is the final quote minus the initial quote.
+Annual change divides that difference by the number of elapsed years. Total relative change is `100 * (end / start - 1)` and the compound
 annual relative change is `100 * ((end / start)^(1 / years_elapsed) - 1)`. Both relative measures are
 undefined when the initial quote is zero. A zero final quote yields −100% under both relative measures, regardless of the interval length. National 3-dollar quotes use `100 * headcount`.
 
