@@ -56,16 +56,22 @@ membership[included & in_baseline, changed_series := start_year != baseline_star
              end_year != baseline_end | welfare_type != baseline_method]
 writeCheck(membership, "country_scenario_membership")
 
-plotLimit <- max(baseline$start_pct, baseline$end_pct, 1)
-plot <- ggplot(baseline, aes(start_pct, end_pct)) +
-  geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey40") +
-  geom_point() +
-  coord_equal(xlim = c(0, plotLimit), ylim = c(0, plotLimit)) +
-  labs(title = "Wie hat sich die Armutsquote verändert?",
-       x = sprintf("Armutsquote um %d (%%)", targetStart),
-       y = sprintf("Armutsquote um %d (%%)", targetEnd),
-       caption = sprintf("%d Länder · Die gestrichelte Linie markiert gleiche Quoten.", nrow(baseline)))
-saveFigureWithData(plot, baseline, "02_laendervergleich", width = 17, height = 16)
+# Show at most three countries in each direction, ordered by the total change.
+# Country code breaks any ties at the display cutoff.
+extremeChanges <- rbindlist(list(
+  head(baseline[change_pp < 0][order(change_pp, country_code)], 3L),
+  head(baseline[change_pp > 0][order(-change_pp, country_code)], 3L)
+))
+setorder(extremeChanges, change_pp, country_code)
+extremeChanges[, country_label := factor(country_name, levels = country_name)]
+plot <- ggplot(extremeChanges, aes(change_pp, country_label)) +
+  geom_col() +
+  geom_vline(xintercept = 0) +
+  labs(title = "Größte Rückgänge und Anstiege der Armutsquote",
+       x = "Gesamtänderung (Prozentpunkte)", y = NULL,
+       caption = sprintf("Erhebungen um %d und %d · Bis zu drei Länder je Richtung aus %d vergleichbaren Ländern",
+                         targetStart, targetEnd, nrow(baseline)))
+saveFigureWithData(plot, extremeChanges, "02_laendervergleich", width = 21, height = 11)
 
 # Use the largest absolute countertrend, with country code as a stable tie breaker.
 counterCases <- baseline[countertrend == TRUE][order(-abs(change_pp), country_code)]

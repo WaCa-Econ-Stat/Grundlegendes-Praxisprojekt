@@ -27,7 +27,7 @@ with the same basename and the values used to draw it. The plots use ggplot2's s
 | Figure | Data behind it |
 | --- | --- |
 | `01_regionale_verlaeufe` | Published 3-dollar estimates for the seven World Bank regions, 1990–2024. |
-| `02_laendervergleich` | One selected national series per country with both endpoints and survey metadata. |
+| `02_laendervergleich` | Up to three largest falls and rises in total percentage points in the baseline selection, with both endpoints and survey metadata. |
 | `03_regionaler_gegenlauf` | National survey points and published regional estimates in the same years. The example is the largest absolute national change among opposite-sign cases. |
 | `04_laenderauswahl_sensitivitaet` | Numbers of countries by selection rule, with Sub-Saharan Africa identified within each total. |
 | `05_absolut_und_relativ` | Baseline countries with defined relative changes. The start rate distinguishes countries below 1%. |
