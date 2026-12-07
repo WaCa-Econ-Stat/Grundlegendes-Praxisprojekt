@@ -1,5 +1,28 @@
 # ---- Exploration (interactive, not part of run_all.R) ----
-source("R/00_setup.R")
+source("R/00_setup.R", encoding = "UTF-8")
+
+# ---- Global theme ----
+theme_set(
+  theme_minimal(base_size = 11) +
+    theme(
+      panel.grid.minor      = element_blank(),
+      panel.grid.major.x    = element_blank(),
+      panel.grid.major.y    = element_line(colour = "grey90", linewidth = 0.3),
+      axis.ticks            = element_line(colour = "grey60", linewidth = 0.3),
+      axis.text             = element_text(colour = "grey30"),
+      strip.text            = element_text(face = "bold", hjust = 0),
+      plot.title.position   = "plot",
+      plot.caption.position = "plot",
+      plot.caption          = element_text(hjust = 0, colour = "grey40", size = rel(0.75)),
+      legend.position       = "right"    # 16:9 slides: width is cheaper than height
+    )
+)
+
+# Okabe-Ito: default for any discrete colour/fill scale not set explicitly
+okabeIto <- c("#E69F00", "#56B4E9", "#009E73", "#0072B2", "#D55E00", "#CC79A7", "#882255", "#000000")
+options(ggplot2.discrete.colour = okabeIto, ggplot2.discrete.fill = okabeIto)
+
+
 
 surveys    <- fread("data_clean/surveys.rds")
 aggregates <- readRDS("data_clean/aggregates.rds")
@@ -94,4 +117,3 @@ ggplot(regionsSel, aes(year, pct, colour = region_name)) +
   scale_colour_manual(values = regionColors, labels = regionLabels, breaks = names(regionLabels)) +
   scale_y_continuous(labels = labelPct, limits = c(0, 100)) +
   labs(x = NULL, y = "Anteil unter Armutsgrenze", colour = NULL, caption = sourcePoverty)
-

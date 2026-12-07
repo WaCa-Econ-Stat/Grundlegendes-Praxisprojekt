@@ -11,41 +11,64 @@ and update this README when you change it.
 ## Quick start
 ```r
 renv::restore()        # once
-source("run_all.R")    # raw data -> data_clean/ -> output/figures/
+source("run_all.R")    # raw data -> cleaned data, figures and their CSV inputs
 ```
 Working directory = project root (open the RStudio project). All paths are relative to it.
+The same run is available from the terminal with `Rscript run_all.R`.
 Tested with R 4.5 (`renv.lock` was created with R 4.5.1); with a different R version `renv::restore()` may
 need to compile packages from source.
+
+
+## Figures and their data
+
+`output/figures/` contains PNG and PDF versions. For each figure, `output/figure_data/` contains a CSV
+with the same basename and the values used to draw it. The plots use ggplot2's standard grey theme.
+
+| Figure | Data behind it |
+| --- | --- |
+| `01_regionale_verlaeufe` | Published 3-dollar estimates for the seven World Bank regions, 1990–2024. |
+| `02_laendervergleich` | One selected national series per country with both endpoints and survey metadata. |
+| `03_regionaler_gegenlauf` | National survey points and published regional estimates in the same years. The example is the largest absolute national change among opposite-sign cases. |
+| `04_laenderauswahl_sensitivitaet` | Numbers of countries by selection rule, with Sub-Saharan Africa identified within each total. |
+| `05_absolut_und_relativ` | Baseline countries with defined relative changes. The start rate distinguishes countries below 1%. |
+| `06_insgesamt_und_pro_jahr` | Identical countries in both panels, from the two largest falls and rises by either metric. Their interval lengths appear beside the country names. |
+| `07_erhebungsarten` | Country counts and denominators by region and the methods in each country's latest national reporting year, 2015–2024. |
+| `08_einkommen_und_konsum` | Income–consumption pairs for the same country and reporting year, both surveys' metadata, and the country median of the differences. |
+| `09_alternative_armutsgrenzen` | The same published world series for each of the 3-, 4.20- and 8.30-dollar lines. |
+
+`output/checks/` contains input checksums, R session information, regional and world endpoints, and the
+reference years for the threshold comparison. `country_scenarios.csv` records the selection rules.
+`country_selection.csv` lists every country and method examined in every scenario, including the years,
+the number of surveys and the first exclusion reason. `country_scenario_membership.csv` tracks entry,
+exit and changes of endpoints or method relative to the baseline. `country_change_rankings.csv` gives
+the total, annual and relative changes and ranks for every included country. A relative change is
+missing when the initial quote is zero. `survey_method_coverage_countries.csv` records country-level
+categories and `survey_method_metadata_sensitivity.csv` gives results with and without restricting the
+metadata for the overlapping countries. The national 3-dollar quotes use `100 * headcount`.
 
 ## Layout
 ```
 data/                raw data (never modified)
-R/00_setup.R         packages, global ggplot theme, German labels, fixed colours, saveFigure()
+R/00_setup.R         packages, German labels, PDF/PNG and CSV export
 R/01_data_prep.R     raw data -> data_clean/surveys.rds, aggregates.rds, china.rds
-R/fig_<n>_<topic>.R  final figures, one script per section of the talk
+R/02_country_comparison.R  eligibility and selection of country survey series
+R/fig_<n>_<topic>.R  plain ggplot code, organised by analysis block
 explore/<name>_*.R   personal, interactive exploration; not run by run_all.R
 run_all.R            runs 01_data_prep.R and all R/fig_*.R
 data_clean/          generated (.rds)
-output/figures/      generated: <name>.pdf (for LaTeX) and <name>.png (for Quarto/preview)
+output/figures/      generated: <name>.pdf and <name>.png
+output/figure_data/  generated: <name>.csv with plotted values
+output/checks/       generated: checks and selection tables
 report/              later: LaTeX beamer or Quarto slides (format not decided yet)
 ```
 
 ## Design decisions
 1. **Plots are ggplot objects in plain scripts, not functions.** This lets us run them line by line,
    inspect and tweak them. Do not wrap figures into a "make_figure()" layer.
-2. **One global style.** `theme_set()` in `R/00_setup.R` defines the defaults. A single plot overrides
-   locally with `+ theme(...)`, its own scales or colours; the later layer wins. Do not paste full themes
-   into individual plots. Use ggplot2 only: base-R graphics do not follow the global theme.
-3. **Labels and colours are named vectors keyed by data values.** The data keeps the English source
-   names (`region_name`, `welfare_type`); plots show German labels via
-   `scale_colour_manual(values = regionColors, labels = regionLabels, breaks = names(regionLabels))`.
-   Each entity has the same colour in every plot. The region palette (Okabe-Ito + wine) was checked for
-   colour-vision deficiency; with all 7 regions in one panel, add direct labels or use facets.
-4. **The output folder is the interface to the report.** `saveFigure(p, name)` writes PDF and PNG at
-   the final size (default 14 × 7 cm ≈ text width of a 16:9 beamer slide). Include the figures unscaled,
-   so the font size in the figure equals `base_size` (11 pt). This keeps LaTeX and Quarto both possible.
-   The PDF uses the base `pdf` device with `encoding = "WinAnsi"` so that umlauts, en dash and € render
-   on all OS. With `cairo_pdf`, or if Quarto renders figures itself, encoding handling differs: check umlauts.
+2. **Standard ggplot2 style.** Analysis figures use the default grey theme and default palettes.
+3. **German labels in the plots.** Source keys and data levels are retained in the exported tables.
+4. **Figures and their inputs are written together.** Each figure has a same-name CSV.
+   PDF uses the base R device with WinAnsi encoding.
 5. **Data prep produces base data only.** No plot-specific tables in `01_data_prep.R`. Subsets and
    derived tables live in the figure or exploration scripts, so dropping a plot leaves no dead code
    in the data layer.
@@ -99,12 +122,9 @@ countries[regions, on = .(region_name, year), region_pct := i.pct_below_3]
 - R objects and functions in lowerCamel, classes in UpperCamel; data columns in snake_case (as in PIP and its dictionary)
 - Comments in English; all text in plots in German
 - data.table for data, ggplot2 for plots; `library()` directly; no `return()` at the end of functions
-- Figure scripts start with `source("R/00_setup.R")` plus `readRDS()` and end with `saveFigure()` calls
-- Figure scripts are independent: each uses only `R/00_setup.R` and `data_clean/`, never objects or files
-  from another fig script, and does not overwrite setup objects (`regionLabels` etc.); for a local variant
-  use a new name. `run_all.R` runs them in alphabetical order, each in its own environment.
-- Setup objects (labels, colours, `saveFigure()`) live in the global environment by design. Disable
-  "Restore .RData into workspace at startup" in RStudio, so scripts never rely on leftovers from old sessions.
+- Figure scripts start with `source("R/00_setup.R")` plus `readRDS()` and use `saveFigureWithData()` for the plot and its data
+- Figure scripts source the shared setup and any analysis helpers locally, and read their inputs from
+  `data_clean/`. `run_all.R` runs them in alphabetical order, each in its own environment.
 
 ## Interpretation caveats
 - Country values exist only for survey years. Regional and world values are modelled

@@ -1,14 +1,18 @@
-# ---- Run the pipeline: raw data -> data_clean/ -> output/figures/ ----
-# Working directory = project root. Exploration scripts (explore/) are not run here.
-source("R/01_data_prep.R", local = new.env())
+# Run from the project root using source("run_all.R") or Rscript run_all.R.
+# Raw data -> cleaned data -> figures, figure data and checks.
+local({
+  source("R/01_data_prep.R", local = new.env(), encoding = "UTF-8")
 
-# Each figure script sources R/00_setup.R itself and reads data_clean/*.rds.
-# Figure scripts are independent of each other (run in alphabetical order, each in its own env).
-# Note: 00_setup.R is sourced into the global env, so its objects (labels, colours,
-# saveFigure, ...) remain there afterwards; only the fig scripts' own objects stay local.
-figScripts <- list.files("R", pattern = "^fig_.*\\.R$", full.names = TRUE)
-for (f in figScripts) {
-  message("Running ", f)
-  source(f, local = new.env())
-}
-rm(figScripts, f)   # remove loop variables
+  rawFiles <- list.files("data", pattern = "\\.csv$", full.names = TRUE)
+  dir.create("output/checks", recursive = TRUE, showWarnings = FALSE)
+  data.table::fwrite(data.table::data.table(file = rawFiles, md5 = unname(tools::md5sum(rawFiles))),
+                    "output/checks/input_files.csv")
+
+  figScripts <- list.files("R", pattern = "^fig_.*\\.R$", full.names = TRUE)
+  stopifnot(length(figScripts) > 0L)
+  for (script in figScripts) {
+    message("Running ", script)
+    source(script, local = new.env(), encoding = "UTF-8")
+  }
+  writeLines(capture.output(sessionInfo()), "output/checks/session_info.txt")
+})

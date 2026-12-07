@@ -1,31 +1,7 @@
-# ---- Setup: packages, global plot style, labels, colours, figure export ----
-# Source at the top of every exploration and figure script (working dir = project root).
-# Global defaults only: any single plot can override them with + theme(...), its own
-# scales or colours (the later layer wins).
+# Shared packages, plot labels and figure export.r
 library(data.table)
 library(ggplot2)
 # scales is used only via scales:: (not attached); it is in renv.lock as a ggplot2 dependency
-
-# ---- Global theme ----
-theme_set(
-  theme_minimal(base_size = 11) +
-    theme(
-      panel.grid.minor      = element_blank(),
-      panel.grid.major.x    = element_blank(),
-      panel.grid.major.y    = element_line(colour = "grey90", linewidth = 0.3),
-      axis.ticks            = element_line(colour = "grey60", linewidth = 0.3),
-      axis.text             = element_text(colour = "grey30"),
-      strip.text            = element_text(face = "bold", hjust = 0),
-      plot.title.position   = "plot",
-      plot.caption.position = "plot",
-      plot.caption          = element_text(hjust = 0, colour = "grey40", size = rel(0.75)),
-      legend.position       = "right"    # 16:9 slides: width is cheaper than height
-    )
-)
-
-# Okabe-Ito: default for any discrete colour/fill scale not set explicitly
-okabeIto <- c("#E69F00", "#56B4E9", "#009E73", "#0072B2", "#D55E00", "#CC79A7", "#882255", "#000000")
-options(ggplot2.discrete.colour = okabeIto, ggplot2.discrete.fill = okabeIto)
 
 # ---- Labels (German) and fixed colours per entity ----
 # Names = values in the data; order = suggested factor/legend order
@@ -84,4 +60,18 @@ saveFigure <- function(p, name, width = figWidth, height = figHeight, dir = "out
   ggsave(paste0(file, ".png"), p, width = width, height = height, units = "cm",
          dpi = 300, bg = "white")
   invisible(p)
+}
+
+# Each figure has a CSV with the exact values passed to ggplot.
+writeCheck <- function(data, name) {
+  dir.create("output/checks", recursive = TRUE, showWarnings = FALSE)
+  fwrite(data, file.path("output/checks", paste0(name, ".csv")))
+}
+
+saveFigureWithData <- function(plot, data, name, width = figWidth, height = figHeight) {
+  dir.create("output/figure_data", recursive = TRUE, showWarnings = FALSE)
+  oldPalette <- options(ggplot2.discrete.colour = NULL, ggplot2.discrete.fill = NULL)
+  on.exit(options(oldPalette), add = TRUE)
+  saveFigure(plot + theme_grey(), name, width, height)
+  fwrite(data, file.path("output/figure_data", paste0(name, ".csv")))
 }
