@@ -34,6 +34,7 @@ with the same basename and the values used to draw it. The plots use ggplot2's s
 | `05_absolut_und_relativ` | The three largest increases in percentage points and the three largest relative increases in the common period, shown in both units with their initial quotes. |
 | `06_insgesamt_und_pro_jahr` | Two country dot plots for the same countries' longest comparable series, showing total and annual change in percentage points. |
 | `06b_relativ_insgesamt_und_pro_jahr` | Same countries and ordering as figure 6, showing total and annual relative percent changes. Each panel has its own x scale. |
+| `07a_regionale_erhebungsarten` | 100% stacked shares in all seven regions by the method in each country's latest national reporting year in 2015–2024. Every country in the course data counts once. |
 | `07_erhebungsarten` | Number of countries in each region with at least one income–consumption pair in the same reporting year, using the same pairs as figure 8. |
 | `08_einkommen_und_konsum` | All same-country, same-reporting-year income–consumption pairs as transparent points, with the median per country in black. Jitter is vertical only, so the plotted differences on the x-axis remain exact. |
 | `09_alternative_armutsgrenzen` | The same published world series for each of the 3-, 4.20- and 8.30-dollar lines. |
