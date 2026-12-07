@@ -1,5 +1,5 @@
-% Standard-Beamer-Layout im Stil der bereitgestellten Referenz.
-% Die Namen für die Titelfolie werden in namen.tex gepflegt.
+% Kurzfassung: 15 Folien und vier Abschnittstrenner.
+% Gruppenmitglieder in namen.tex. Grafiken aus dem aktuellen R-Lauf.
 \documentclass[aspectratio=169]{beamer}
 \usetheme{default}
 \usecolortheme{default}
@@ -13,8 +13,10 @@
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{footline}[frame number]
 \setbeameroption{hide notes}
-\newcommand{\chart}[2]{%
-  {\centering\includegraphics[width=\linewidth,height=#1,keepaspectratio]{#2}\par}}
+\newcommand{\largechart}[1]{%
+  \par\centering\makebox[\linewidth][c]{%
+    \includegraphics[width=0.97\paperwidth,height=0.71\paperheight,keepaspectratio]{#1}}%
+  \par}
 \input{namen.tex}
 \title{Leben unter 3 Dollar am Tag}
 \subtitle{Extreme Armut weltweit seit 1990}
@@ -22,190 +24,130 @@
 \date{Wintersemester 2026/27}
 \begin{document}
 
+% Folienzweck: Projekt und Vortragsteam vorstellen
 \begin{frame}[plain]\titlepage\end{frame}
+% Folienzweck: Die vier Stationen des Vortrags ankündigen
 \begin{frame}{Gliederung}
 \begin{enumerate}
-\item \textbf{Hintergrund}\medskip
+\item \textbf{Einleitung}\medskip
 \item \textbf{Daten}\medskip
-\item \textbf{Entwicklung der extremen Armut}\medskip
-\item \textbf{Einkommen und Konsum}\medskip
+\item \textbf{Frage 1}\enspace{}Entwicklung der extremen Armut\medskip
+\item \textbf{Frage 2}\enspace{}Einkommen und Konsum\medskip
 \end{enumerate}
 \end{frame}
-\section{Hintergrund}
+\section{Einleitung}
 \begin{frame}[c]
-\centering\usebeamercolor[fg]{structure}\Large Hintergrund
+\centering\usebeamercolor[fg]{structure}\Large Einleitung
 \end{frame}
-\begin{frame}{Was sind drei internationale Dollar?}
+% Folienzweck: Maßeinheit und Zielgröße erklären
+\begin{frame}{Was zählt als extreme Armut?}
 \begin{itemize}
-\item \textbf{Internationaler Dollar}\enspace{}Kaufkraft eines US-Dollars in den USA, Preisbasis 2021
-\item \textbf{Beispiel}\enspace{}Derselbe Warenkorb: 3 US-Dollar in den USA, 30 Einheiten der lokalen Währung im Vergleichsland
-\item \textbf{Extreme Armut}\enspace{}Einkommen oder Konsum unter 3 internationalen Dollar pro Person und Tag
+\item \textbf{Armutsgrenze}\enspace{}3 internationale Dollar pro Person und Tag, Kaufkraft von 2021
+\item \textbf{Kaufkraftparität}\enspace{}Vergleichbare Warenkörbe zu lokalen Preisen
 \item \textbf{Armutsquote}\enspace{}Anteil der Bevölkerung unter dieser Grenze
 \end{itemize}
-\note{Ein internationaler Dollar hat im jeweiligen Land die Kaufkraft eines US-Dollars in den USA. Kaufkraftparitäten gleichen Unterschiede im Preisniveau zwischen Ländern aus. Kostet ein vergleichbarer Warenkorb 3 US-Dollar in den USA und 30 Einheiten der lokalen Währung im anderen Land, entsprechen die 30 Einheiten im Beispiel 3 internationalen Dollar. Die Weltbank verwendet 3 internationale Dollar pro Person und Tag zu Preisen von 2021. Die Armutsquote misst den Bevölkerungsanteil unter dieser Grenze. Die Beträge im Rechenbeispiel sind fiktiv. Die Weltbank verankert die internationale Grenze in den nationalen Armutsgrenzen von Niedrigeinkommensländern.\par\smallskip\textbf{Quelle}\enspace{}\href{https://www.worldbank.org/en/news/factsheet/2025/06/05/june-2025-update-to-global-poverty-lines}{Weltbank, internationale Armutsgrenzen in Kaufkraft von 2021}}
+\note{Ein internationaler Dollar entspricht der Kaufkraft eines US-Dollars in den USA. Beispiel: Ein Warenkorb für 3 US-Dollar in den USA und 30 lokale Währungseinheiten im Vergleichsland entspricht hier 3 internationalen Dollar. Die Armutsgrenze stützt sich auf nationale Armutsgrenzen in Ländern mit niedrigem Einkommen. Quelle: Weltbank, June 2025 Update to Global Poverty Lines.\par\href{https://www.worldbank.org/en/news/factsheet/2025/06/05/june-2025-update-to-global-poverty-lines}{Weltbank, internationale Armutsgrenzen in Kaufkraft von 2021}}
 \end{frame}
 \section{Daten}
 \begin{frame}[c]
 \centering\usebeamercolor[fg]{structure}\Large Daten
 \end{frame}
-\begin{frame}{Zwei Datenebenen}
+% Folienzweck: Nationale Erhebungen von modellierten Aggregaten unterscheiden
+\begin{frame}{Datenquellen und Beobachtungseinheiten}
 \begin{itemize}
-\item \textbf{Weltbank PIP}\enspace{}Nationale Haushaltsbefragungen zu Einkommen und Konsum
-\item \textbf{Our World in Data}\enspace{}Armutsquoten für Welt und Weltbankregionen, mehrere Armutsgrenzen
-\item \textbf{Welt- und Regionalreihen}\enspace{}Modellierte Jahreswerte, bevölkerungsgewichtet
-\item \textbf{Untersuchungszeitraum}\enspace{}1990–2024
+\item \textbf{Weltbank PIP}\enspace{}Nationale Erhebungsdaten zu Einkommen und Konsum
+\item \textbf{Our World in Data}\enspace{}Veröffentlichte, modellierte Welt- und Regionalreihen
+\item \textbf{Zeitraum}\enspace{}1990–2024, sieben Weltbankregionen
 \end{itemize}
-\note{Haushaltsbefragungen liefern einkommens- oder konsumbasierte Armutsquoten. Beobachtungen liegen in tatsächlichen Erhebungsjahren vor. Aus Our World in Data übernehmen wir veröffentlichte modellierte Jahreswerte und mehrere Armutsgrenzen. Die Hauptanalyse umfasst 1990–2024. Die modellierten Aggregate richten Erhebungen auf gemeinsame Jahre aus und gewichten die Länder nach Bevölkerung. Kursdateien: worldbank\_pip.csv, owid\_poverty\_lines.csv und owid\_country\_codes.csv. Die Kindersterblichkeitsdatei gehört nicht zur gewählten Vertiefung.\par\smallskip\textbf{Quelle}\enspace{}\href{https://worldbank.github.io/PIP-Methodology-2022-09/lineupestimates.html}{Weltbank, PIP Methodology Handbook, Kapitel 5}}
+\note{Die Weltbank richtet Erhebungen für die Aggregate auf gemeinsame Jahre aus und gewichtet nach Bevölkerung. Kursdateien: worldbank\_pip.csv, owid\_poverty\_lines.csv und owid\_country\_codes.csv. Quellen: Poverty and Inequality Platform und PIP Methodology Handbook, Kapitel 5.\par\href{https://pip.worldbank.org/}{Weltbank, Poverty and Inequality Platform (PIP)}\par\href{https://worldbank.github.io/PIP-Methodology-2022-09/lineupestimates.html}{Weltbank, PIP Methodology Handbook, Kapitel 5}}
 \end{frame}
-\begin{frame}{Wie wir die Daten aufbereiten und prüfen}
+% Folienzweck: Zeigen, welche Rohdatenzeilen gemeinsam ausgewertet werden
+\begin{frame}{Aufbereitung und Vergleichbarkeit}
 \begin{itemize}
-\item \textbf{Einheiten}\enspace{}PIP-Anteile in Prozent umrechnen
-\item \textbf{Abgleich}\enspace{}Ländercode, Berichtsjahr und übereinstimmende 3-Dollar-Quote
-\item \textbf{Prüfung}\enspace{}Eindeutige Schlüssel, gültige Quoten, bekannte Vergleichbarkeitsabschnitte
-\item \textbf{Ausgabe}\enspace{}Eine nachvollziehbare Datentabelle je Grafik
+\item \textbf{Abgleich}\enspace{}Ländercode, Berichtsjahr und übereinstimmende Armutsquote
+\item \textbf{Prüfung}\enspace{}Eindeutige Schlüssel und Quoten zwischen 0 und 100 \%
+\item \textbf{Länderreihen}\enspace{}Gleiche Erhebungsart und derselbe PIP-Vergleichbarkeitsabschnitt
 \end{itemize}
-\note{Ländercode und Berichtsjahr vereinheitlichen. PIP-Anteile in Prozent umrechnen sowie eindeutige Schlüssel und gültige Quoten prüfen. OWID und PIP über Land, Berichtsjahr und übereinstimmende 3-Dollar-Quote abgleichen. Nationale Erhebungen und modellierte Aggregate bleiben getrennt. Länderreihen nur innerhalb derselben Erhebungsart und eines zusammenhängenden PIP-Vergleichbarkeitsabschnitts auswerten. Zu jeder Grafik führen wir eine Datentabelle. Die zulässige Abweichung beim Abgleich beträgt weniger als 0,0001 Prozentpunkte. Vergleiche bleiben auf nationale Reihen beschränkt. Stadt und Land in China werden separat aufbereitet. Fehlende nationale Jahre bleiben leer.\par\smallskip\textbf{Quelle}\enspace{}Kursdatensatz mit Daten aus Weltbank PIP und Our World in Data}
+\note{Nationale Daten und Aggregate getrennt halten. PIP-Anteile mit 100 multiplizieren. Die Zuordnung von OWID zu PIP verwendet eine Toleranz unter 0,0001 Prozentpunkten. Fehlende nationale Jahre bleiben leer. Jede Grafik lässt sich aus ihrer CSV reproduzieren.}
 \end{frame}
-\section{Entwicklung der extremen Armut}
+\section{Frage 1}
 \begin{frame}[c]
-\centering\usebeamercolor[fg]{structure}\Large Entwicklung der extremen Armut
+\centering\usebeamercolor[fg]{structure}\Large Frage 1\par\smallskip Wie hat sich extreme Armut entwickelt?
 \end{frame}
-\begin{frame}{Die weltweite Armutsquote ist deutlich gesunken}
-\begin{itemize}
-\item \textbf{Weltweit}\enspace{}43,4 \% (1990) und 10,4 \% (2024)
-\item \textbf{Subsahara-Afrika}\enspace{}45,1 \% im Jahr 2024
-\end{itemize}
-\chart{0.66\textheight}{01_regionale_verlaeufe.pdf}
+% Folienzweck: Den langfristigen Rückgang und die Unterschiede zwischen Regionen zeigen
+\begin{frame}{Armutsquoten nach Weltbankregion}
+\framesubtitle{Weltweit 43,4 \% (1990) und 10,4 \% (2024)}
+\largechart{01_regionale_verlaeufe.pdf}
 \note{Weltweit 43,4 \% (1990) und 10,4 \% (2024). Subsahara-Afrika 2024 bei 45,1 \%. Die Weltwerte sind in world\_and\_region\_endpoints.csv belegt. Die Diagramme verwenden eine gemeinsame Prozentskala.\par\smallskip\textbf{Quelle}\enspace{}Kursdatensatz mit Daten aus Weltbank PIP und Our World in Data}
 \end{frame}
-\begin{frame}{Zwei Zeitvergleiche für die Länder}
-\begin{itemize}
-\item \textbf{Gleiche Erhebungsjahre}\enspace{}2012–2016, 64 Länder aus sieben Regionen
-\item \textbf{Auswahlregel}\enspace{}Regionale Abdeckung, Länderzahl, bei Gleichstand Dauer
-\item \textbf{Längste vergleichbare Reihe je Land}\enspace{}143 Länder innerhalb von 1990–2024
-\item \textbf{Vergleichbarkeit}\enspace{}Gleiche Erhebungsart und gleicher Vergleichbarkeitsabschnitt
-\end{itemize}
-\note{64 Länder aus allen sieben Regionen. Wir wählen das Jahrespaar nach regionaler Abdeckung, Länderzahl und bei Gleichstand nach Dauer. 143 Länder im Datenrahmen 1990–2024. Anfang und Ende können je Land variieren. Die Reihen werden nach Anzahl der Erhebungen gruppiert. In beiden Auswertungen stammt jede Länderänderung aus einer Erhebungsart und einem vergleichbaren Abschnitt. Für den gemeinsamen Vergleich wurden alle Paare tatsächlich beobachteter Berichtsjahre geprüft. Die 64 Länder sind eine Teilmenge des Kursdatensatzes.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
+% Folienzweck: Nationale Änderungen über ein einheitliches Intervall vergleichen
+\begin{frame}{Größte Rückgänge und Anstiege im Ländervergleich}
+\framesubtitle{Gleiche Erhebungsjahre 2012–2016 bei 64 Ländern aus allen sieben Regionen}
+\largechart{02_laendervergleich.pdf}
+\note{2012–2016: Georgien −8,3 und Uganda +3,9 Prozentpunkte. Die fünf größten negativen und positiven Änderungen werden unter den zugelassenen Ländern gezeigt. Das Programm prüft jedes Jahrpaar, wählt zuerst nach Anzahl der vertretenen Regionen und dann nach Länderzahl. Bei Gleichstand entscheidet die längere Dauer, dann der frühere Beginn.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
 \end{frame}
-\begin{frame}{Stärkste Rückgänge und Anstiege im Ländervergleich}
-\begin{itemize}
-\item \textbf{2012–2016}\enspace{}Georgien −8,3 und Uganda +3,9 Prozentpunkte
-\end{itemize}
-\chart{0.74\textheight}{02_laendervergleich.pdf}
-\note{2012–2016: Georgien −8,3 und Uganda +3,9 Prozentpunkte. Die fünf größten negativen und positiven Änderungen werden unter den zugelassenen Ländern gezeigt.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
-\end{frame}
-\begin{frame}{Gegenläufe zum Regionaltrend}
-\begin{itemize}
-\item \textbf{2012–2016}\enspace{}Uganda +3,9 und Subsahara-Afrika −2,0 Prozentpunkte
-\end{itemize}
-\chart{0.74\textheight}{03_regionaler_gegenlauf.pdf}
+% Folienzweck: Zeigen, dass ein Land sich anders entwickeln kann als sein regionales Aggregat
+\begin{frame}{Länder mit Gegenlauf zum Regionaltrend}
+\framesubtitle{2012–2016 mit denselben Anfangs- und Endjahren für Land und Region}
+\largechart{03_regionaler_gegenlauf.pdf}
 \note{Uganda +3,9 gegenüber −2,0 Prozentpunkten in Subsahara-Afrika im selben Zeitraum. Jedes Feld verbindet zwei Endpunkte für Land und Region. Die Beispiele stammen aus verschiedenen Regionen. Ein gegenläufiger Verlauf liefert keine kausale Erklärung.\par\smallskip\textbf{Quelle}\enspace{}Kursdatensatz mit Daten aus Weltbank PIP und Our World in Data}
 \end{frame}
-\begin{frame}{Wie lang sind die vergleichbaren Länderreihen?}
-\begin{itemize}
-\item \textbf{Vergleichsbasis}\enspace{}Längste vergleichbare Reihe je Land, 143 Länder
-\end{itemize}
+% Folienzweck: Die Erhebungsdichte und die unterschiedlichen Intervalle offenlegen
+\begin{frame}{Erhebungszahl und Länge der Länderreihen}
+\framesubtitle{Längste vergleichbare Reihe je Land · 143 Länder innerhalb von 1990–2024}
 \begin{center}
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.2}
 \IfFileExists{figures/04_laenderauswahl_sensitivitaet.tex}
   {\input{figures/04_laenderauswahl_sensitivitaet.tex}}
   {\input{../output/figures/04_laenderauswahl_sensitivitaet.tex}}
 \end{center}
-\note{Für 143 Länder verwenden wir jeweils die längste vergleichbare Reihe innerhalb von 1990–2024. Die Zahl der Erhebungen und die Länge des Vergleichsintervalls sind zwei verschiedene Größen. Jedes Land zählt einmal. Die Erhebungszahl umfasst beide Endpunkte. Bei mehreren geeigneten Reihen entscheidet zunächst die Dauer des vergleichbaren Abschnitts.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
+\note{Die Gruppen sind disjunkt. Die Erhebungszahl umfasst beide Endpunkte. Pro Land zählt genau eine Reihe, die längste durchgehend vergleichbare Reihe.}
 \end{frame}
-\begin{frame}{Jährliche Veränderung nach Zahl der Erhebungen}
-\begin{itemize}
-\item \textbf{Punkte}\enspace{}Je ein Land
-\item \textbf{Schwarze Rauten}\enspace{}Median je Gruppe
-\end{itemize}
-\chart{0.66\textheight}{04b_laender_je_auswahlregel.pdf}
-\note{Ein Punkt je Land. Die schwarze Raute zeigt den Median der Gruppe. Die annualisierte Prozentpunktänderung ist die Endpunktdifferenz geteilt durch die verstrichenen Jahre. Gruppen unterscheiden sich auch nach Ländern und Zeiträumen. Das Diagramm beschreibt keinen Effekt zusätzlicher Erhebungen.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
+% Folienzweck: Die Streuung der jährlichen Änderungen in den Erhebungsgruppen zeigen
+\begin{frame}{Jährliche Veränderung nach Erhebungszahl}
+\framesubtitle{Ein Punkt je Land · schwarze Raute für den Median der Gruppe}
+\largechart{04b_laender_je_auswahlregel.pdf}
+\note{Ein Punkt je Land. Die schwarze Raute zeigt den Median der Gruppe. Die absolute Gesamtänderung ist die Endpunktdifferenz in Prozentpunkten. Die absolute Jahresänderung teilt sie durch die verstrichenen Jahre und ist hier dargestellt. Die relative Gesamtänderung setzt die Endpunktdifferenz zur Anfangsquote ins Verhältnis. Die relative Jahresrate ist die konstante jährliche Rate zwischen den Endpunkten. Beide relativen Maße setzen eine positive Anfangsquote voraus. Beim gemeinsamen Zeitraum verändert die Umrechnung auf Jahreswerte die jeweilige Rangfolge nicht. Die ergänzenden R-Grafiken zu diesen Maßvergleichen liegen im Projektordner. Gruppen unterscheiden sich auch nach Ländern und Zeiträumen. Das Diagramm beschreibt keinen Effekt zusätzlicher Erhebungen.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
 \end{frame}
-\begin{frame}{Armut sinkt weltweit auch bei höheren Grenzen}
-\begin{itemize}
-\item \textbf{Armutsgrenzen}\enspace{}3, 4,20 und 8,30 internationale Dollar pro Person und Tag
-\end{itemize}
-\chart{0.74\textheight}{09_alternative_armutsgrenzen.pdf}
-\note{Weltweite Armutsquoten unter 3, 4,20 und 8,30 internationalen Dollar pro Person und Tag. Die drei Kurven verwenden dieselbe modellierte Weltreihe und den gleichen Zeitraum.\par\smallskip\textbf{Quelle}\enspace{}Kursdatensatz mit Daten aus Weltbank PIP und Our World in Data}
-\end{frame}
-\section{Einkommen und Konsum}
+\section{Frage 2}
 \begin{frame}[c]
-\centering\usebeamercolor[fg]{structure}\Large Einkommen und Konsum
+\centering\usebeamercolor[fg]{structure}\Large Frage 2\par\smallskip Wie unterscheiden sich die Armutsquoten nach Erhebungsart?
 \end{frame}
-\begin{frame}{Einkommen und Konsum messen verschiedene Größen}
+% Folienzweck: Den Methodenvergleich und seine Kennzahl definieren
+\begin{frame}{Einkommen und Konsum im selben Land und Jahr}
 \begin{itemize}
-\item \textbf{Einkommen}\enspace{}Verfügbare Zuflüsse, etwa Löhne und Transfers nach Abgaben
-\item \textbf{Konsum}\enspace{}Wert verbrauchter Güter und Dienstleistungen, einschließlich Eigenverbrauch
-\item \textbf{Vergleich}\enspace{}Gleiches Land und Berichtsjahr
-\item \textbf{Kennzahl}\enspace{}Einkommensquote minus Konsumquote
+\item \textbf{Einkommen}\enspace{}Verfügbare Zuflüsse an den Haushalt
+\item \textbf{Konsum}\enspace{}Wert der verbrauchten Güter und Dienstleistungen
+\item \textbf{Länder-Jahr-Paar}\enspace{}Beide Quoten im selben Land und Berichtsjahr
+\item \textbf{Differenz}\enspace{}Einkommensquote minus Konsumquote in Prozentpunkten
 \end{itemize}
-\note{Verfügbare Zuflüsse an den Haushalt, etwa Erwerbseinkommen und Transfers nach Steuern und Abgaben. Wert der verbrauchten Güter und Dienstleistungen, einschließlich des erfassten Eigenverbrauchs. Wir bilden Paare für dasselbe Land und Berichtsjahr und berechnen Einkommensquote minus Konsumquote. Ein Paar kann auf zwei unterschiedlichen Erhebungen beruhen. Deshalb prüfen wir Erhebungsbezeichnung, tatsächliches Erhebungsjahr und geografische Abdeckung.\par\smallskip\textbf{Quelle}\enspace{}\href{https://worldbank.github.io/PIP-Methodology-2022-09/welfareaggregate.html}{Weltbank, PIP Methodology Handbook, Kapitel 2}}
+\note{PIP-Einkommen berücksichtigt Steuern und Transfers. Konsum kann Eigenverbrauch einschließen. Zwei Quoten im selben Land und Berichtsjahr können aus unterschiedlichen Erhebungen stammen. Die Differenz ist deskriptiv. Quelle: PIP Methodology Handbook, Kapitel 2.\par\href{https://worldbank.github.io/PIP-Methodology-2022-09/welfareaggregate.html}{Weltbank, PIP Methodology Handbook, Kapitel 2}}
 \end{frame}
+% Folienzweck: Die regionale Zusammensetzung der verfügbaren Erhebungsarten zeigen
 \begin{frame}{Erhebungsarten nach Weltbankregion}
-\begin{itemize}
-\item \textbf{Je Land}\enspace{}Jüngstes nationales Erhebungsjahr zwischen 2015 und 2024
-\end{itemize}
-\chart{0.74\textheight}{07a_regionale_erhebungsarten.pdf}
-\note{Jeder Balken umfasst alle Länder der Region im Kursdatensatz. Jedes Land zählt einmal. Beide Erhebungsarten sind nur dann erfasst, wenn sie im selben jüngsten Erhebungsjahr vorliegen. Die hellste Stufe zeigt Länder ohne nationale Erhebung im Fenster 2015–2024. Die folgende Folie zeigt die engere Auswertung mit Länder-Jahr-Paaren für Einkommen und Konsum.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz. Darstellung nach Commit 32e5fb3.}
+\framesubtitle{Jüngstes nationales Erhebungsjahr je Land zwischen 2015 und 2024}
+\largechart{07a_regionale_erhebungsarten.pdf}
+\note{Jedes Land zählt einmal. Beide Erhebungsarten bedeutet, dass Einkommen und Konsum im jüngsten verfügbaren Berichtsjahr vorhanden sind.}
 \end{frame}
-\begin{frame}{Der Methodenvergleich deckt drei Regionen ab}
-\begin{itemize}
-\item \textbf{Datenbasis}\enspace{}88 Länder-Jahr-Paare aus 19 Ländern
-\item \textbf{Schwerpunkt}\enspace{}15 Länder in Europa und Zentralasien
-\end{itemize}
-\chart{0.66\textheight}{07_erhebungsarten.pdf}
+% Folienzweck: Zeigen, wie stark die Vergleichsstichprobe regional konzentriert ist
+\begin{frame}{Regionale Abdeckung des Paarvergleichs}
+\framesubtitle{88 Länder-Jahr-Paare aus 19 Ländern · davon 15 Länder in Europa und Zentralasien}
+\largechart{07_erhebungsarten.pdf}
 \note{88 Länder-Jahr-Paare aus 19 Ländern. 15 Länder liegen in Europa und Zentralasien. Vergleichszeitraum 1990–2024. Ein Land zählt in dieser Grafik einmal, sobald mindestens ein Paar vorliegt.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
 \end{frame}
-\begin{frame}{Die Einkommensquote liegt im Median meist höher}
-\begin{itemize}
-\item \textbf{Ländermedian}\enspace{}In 18 von 19 Ländern positiv
-\item \textbf{Lesart}\enspace{}Transparente Punkte für einzelne Paare, schwarze Rauten für Ländermediane
-\end{itemize}
-\chart{0.66\textheight}{08_einkommen_und_konsum.pdf}
+% Folienzweck: Die Unterschiede innerhalb und zwischen Ländern direkt zeigen
+\begin{frame}{Differenz zwischen Einkommen und Konsum}
+\framesubtitle{Transparente Punkte für einzelne Länder-Jahr-Paare · schwarze Rauten für Ländermediane}
+\largechart{08_einkommen_und_konsum.pdf}
 \note{In 18 von 19 Vergleichsländern ist der Median der Paardifferenzen positiv. Transparente Punkte zeigen Länder-Jahr-Paare, schwarze Rauten den Ländermedian. Bei 15 Paaren stimmen zusätzlich Erhebungsbezeichnung, tatsächliches Erhebungsjahr und geografische Abdeckung überein. Das belegt keine Identität der Stichproben und erlaubt keine kausale Interpretation.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
 \end{frame}
-\begin{frame}{Fazit}
+% Folienzweck: Die beiden Ergebnisse und die wichtigste Reichweitengrenze festhalten
+\begin{frame}{Antworten auf beide Forschungsfragen}
 \begin{itemize}
-\item \textbf{Entwicklung}\enspace{}Weltweiter Rückgang, unterschiedliche Regionaltrends und nationale Gegenläufe
-\item \textbf{Erhebungsart}\enspace{}Meist höhere Einkommensquote in den verfügbaren Paaren, regional konzentrierte Datenbasis
-\item \textbf{Vertiefung}\enspace{}Weltweiter Rückgang auch bei höheren Armutsgrenzen
+\item \textbf{Frage 1}\enspace{}Weltweiter Rückgang, unterschiedlich starke regionale Rückgänge und nationale Gegenläufe
+\item \textbf{Frage 2}\enspace{}In 18 von 19 Vergleichsländern liegt der Median der Paardifferenzen über null
+\item \textbf{Einordnung}\enspace{}Deskriptiver Vergleich mit regional konzentrierter Paarstichprobe
 \end{itemize}
-\note{Die extreme Armut ging weltweit zurück. Regionen und vergleichbare Länderreihen zeigen unterschiedlich starke Veränderungen und einzelne Gegenläufe. In den verfügbaren Paaren liegt die einkommensbasierte Quote in den meisten Vergleichsländern im Median höher. Die Länderbasis ist regional konzentriert. Der weltweite Rückgang ist auch unter den beiden höheren Armutsgrenzen sichtbar.\par\smallskip\textbf{Quelle}\enspace{}Kursdatensatz mit Daten aus Weltbank PIP und Our World in Data}
-\end{frame}
-\begin{frame}{Quellen}
-\begin{itemize}
-\item \href{https://www.worldbank.org/en/news/factsheet/2025/06/05/june-2025-update-to-global-poverty-lines}{Weltbank, internationale Armutsgrenzen in Kaufkraft von 2021}
-\item \href{https://pip.worldbank.org/}{Weltbank, Poverty and Inequality Platform (PIP)}
-\item \href{https://worldbank.github.io/PIP-Methodology-2022-09/welfareaggregate.html}{Weltbank, PIP Methodology Handbook, Kapitel 2}
-\item \href{https://worldbank.github.io/PIP-Methodology-2022-09/lineupestimates.html}{Weltbank, PIP Methodology Handbook, Kapitel 5}
-\item \href{https://ourworldindata.org/new-international-poverty-line-3-dollars-per-day}{Our World in Data, internationale Armutslinie und Kaufkraft}
-\item Kursmaterial und methodisches Beispiel KoCo19-Kinder
-\end{itemize}
-\end{frame}
-\appendix
-\section*{Anhang}
-\begin{frame}[c]
-\centering\usebeamercolor[fg]{structure}\Large Anhang
-\end{frame}
-\begin{frame}{Absolute und relative Änderung}
-\begin{itemize}
-\item \textbf{Relative Änderung}\enspace{}Veränderung im Verhältnis zur Anfangsquote
-\end{itemize}
-\chart{0.74\textheight}{05_absolut_und_relativ.pdf}
-\note{Im gemeinsamen Zeitraum 2012–2016 setzen wir die Änderung zur Anfangsquote ins Verhältnis. Bei kleinen Anfangsquoten können relative Änderungen groß werden. Bei einer Anfangsquote von null ist die relative Änderung undefiniert.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
-\end{frame}
-\begin{frame}{Änderung in Prozentpunkten insgesamt und pro Jahr}
-\begin{itemize}
-\item \textbf{Absolut}\enspace{}Prozentpunkte insgesamt und pro Jahr, dieselben Länder
-\end{itemize}
-\chart{0.74\textheight}{06_insgesamt_und_pro_jahr.pdf}
-\note{Dieselben Länder in beiden Feldern, mit ihren tatsächlichen Erhebungsjahren. Die Jahresrate in Prozentpunkten teilt die Endpunktdifferenz durch die Zahl vergangener Jahre. Beide Felder haben eigene x-Skalen.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
-\end{frame}
-\begin{frame}{Relative Änderung insgesamt und pro Jahr}
-\begin{itemize}
-\item \textbf{Relativ}\enspace{}Prozentänderung insgesamt und konstante relative Jahresrate
-\end{itemize}
-\chart{0.74\textheight}{06b_relativ_insgesamt_und_pro_jahr.pdf}
-\note{Die jährliche relative Rate ist die konstante Rate, die vom Anfangs- zum Endwert führt. Die jährliche relative Rate verwendet die Wurzel des Quotienten Endquote/Anfangsquote. Eine Endquote von null ergibt in beiden relativen Maßen minus 100 Prozent.\par\smallskip\textbf{Quelle}\enspace{}Eigene Auswertung der nationalen PIP-Erhebungen im Kursdatensatz}
+\note{Die Paarergebnisse belegen keinen isolierten Effekt der Erhebungsart. Gleiche Länder und Berichtsjahre garantieren keine identischen Stichproben.}
 \end{frame}
 \end{document}
