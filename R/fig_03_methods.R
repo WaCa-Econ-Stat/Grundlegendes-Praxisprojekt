@@ -27,21 +27,6 @@ stopifnot(sum(coverage$countries) == nrow(catalog),
           all(abs(coverage[, sum(share_pct), by = region_name]$V1 - 100) < 1e-8))
 writeCheck(coverage, "survey_method_coverage_regions")
 
-# A country with both measures appears once in each panel. The denominator is unchanged.
-methodCoverage <- rbindlist(lapply(c("Einkommen", "Konsum"), function(method) {
-  coverage[, .(method = method, countries = sum(countries[method_category %in% c(method, "Beide")])),
-           by = .(region_name, region_label, region_total)]
-}))
-methodCoverage[, share_pct := 100 * countries / region_total]
-# Overleaf title: Wo sind Einkommens- und Konsumdaten verfügbar?
-# Overleaf caption: Jüngste nationale Erhebung 2015–2024 · Länder mit beiden Methoden zählen in beiden Feldern.
-methodCoverage[, share_label := scales::label_number(accuracy = 1, suffix = " %")(share_pct)]
-plot <- ggplot(methodCoverage, aes(method, region_label, label = share_label)) +
-  geom_text() +
-  scale_x_discrete(position = "top") +
-  labs(x = NULL, y = NULL)
-saveFigureWithData(plot, methodCoverage, "07_erhebungsarten", width = 20, height = 10)
-
 pairData <- surveys[year %between% c(1990L, 2024L) & !is.na(headcount) &
                       welfare_type %in% names(welfareLabels),
   .(country_code, country_name, region_name, year, welfare_type, survey_acronym,
@@ -59,11 +44,31 @@ pairs[, same_coverage := !is.na(survey_coverage_income) & !is.na(survey_coverage
         nzchar(survey_coverage_income) & survey_coverage_income == survey_coverage_consumption]
 pairs[, metadata_match := same_acronym & same_survey_year & same_coverage]
 
+# Use the same country-year pairs as figure 8. Count each matched country once.
+pairCountries <- unique(pairData[, .(country_code, region_name)])
+stopifnot(!anyDuplicated(pairCountries$country_code))
+pairCountries[, has_pair := country_code %in% pairs$country_code]
+writeCheck(pairCountries, "survey_pair_coverage_countries")
+pairCoverage <- pairCountries[, .(available_countries = .N, paired_countries = sum(has_pair)),
+                               by = region_name]
+setorder(pairCoverage, paired_countries, region_name)
+pairCoverage[, region_label := gsub("\n", " ", regionLabels[region_name])]
+pairCoverage[, region_label := factor(region_label, levels = region_label)]
+stopifnot(sum(pairCoverage$paired_countries) == uniqueN(pairs$country_code))
+# Overleaf title: Aus welchen Regionen stammen die Länder im Methodenvergleich?
+# Overleaf caption: Länder mit mindestens einem Einkommens- und Konsumwert im selben Berichtsjahr von 1990 bis 2024
+plot <- ggplot(pairCoverage, aes(paired_countries, region_label)) +
+  geom_col() +
+  geom_text(aes(label = paired_countries), hjust = 0, nudge_x = 0.2) +
+  scale_x_continuous(breaks = scales::breaks_width(5), expand = expansion(mult = c(0, 0.13))) +
+  labs(x = "Länder mit mindestens einem Paar", y = NULL)
+saveFigureWithData(plot, pairCoverage, "07_erhebungsarten", width = 20, height = 11)
+
+
 countryMedians <- pairs[, .(n_pairs = .N, median_pp = median(difference_pp)),
                        by = .(country_code, country_name_income)]
 setorder(countryMedians, median_pp, country_code)
-countryMedians[, country_label := sprintf("%s (n = %d)", country_name_income, n_pairs)]
-countryMedians[, country_label := factor(country_label, levels = country_label)]
+countryMedians[, country_label := factor(country_name_income, levels = country_name_income)]
 writeCheck(pairs, "survey_method_pairs")
 
 # Keep the raw pair years for the sensitivity comparison with and without matching metadata.
@@ -77,10 +82,14 @@ pairGroups <- rbindlist(list(
 writeCheck(pairGroups[, .(n_pairs = .N, median_pp = median(difference_pp)),
                       by = .(subset, country_code)], "survey_method_metadata_sensitivity")
 
-# Overleaf title: Wo liegt die Einkommensquote höher als die Konsumquote?
-# Overleaf caption: Einkommensquote minus Konsumquote im selben Land und Berichtsjahr · n = Zahl der Paare
-plot <- ggplot(countryMedians, aes(median_pp, country_label)) +
-  geom_point() +
+pairPlotData <- merge(pairs, countryMedians[, .(country_code, country_label, n_pairs, median_pp)],
+                      by = "country_code")
+# Overleaf title: Wie unterscheiden sich Einkommens- und Konsumquoten innerhalb eines Landes?
+# Overleaf caption: Transparente Punkte sind Länder-Jahr-Paare · schwarze Rauten zeigen den Ländermedian
+# Jitter only within a country's row to reveal overlaps; x stays at the exact difference in percentage points.
+plot <- ggplot(pairPlotData, aes(difference_pp, country_label)) +
   geom_vline(xintercept = 0) +
-  labs(x = "Median der Differenzen (Prozentpunkte)", y = NULL)
-saveFigureWithData(plot, countryMedians, "08_einkommen_und_konsum", width = 23, height = 17)
+  geom_point(alpha = 0.3, position = position_jitter(width = 0, height = 0.20, seed = 1L)) +
+  geom_point(data = countryMedians, aes(x = median_pp), shape = 18, size = 2.8, colour = "black") +
+  labs(x = "Einkommensquote minus Konsumquote (Prozentpunkte)", y = NULL)
+saveFigureWithData(plot, pairPlotData, "08_einkommen_und_konsum", width = 23, height = 17)

@@ -32,9 +32,9 @@ with the same basename and the values used to draw it. The plots use ggplot2's s
 | `04_laenderauswahl_sensitivitaet` | Compact table of year windows, minimum survey counts and eligible countries. A `.tex` fragment is available alongside the PDF and PNG. The CSV also records the country count from Sub-Saharan Africa. |
 | `04b_laender_je_auswahlregel` | Rank by direction and inclusion in each scenario, for the countries in figure 2 and any additional scenario leaders. A dash means excluded. |
 | `05_absolut_und_relativ` | The three largest increases in percentage points and the three largest relative increases, shown in both units with their initial quotes. |
-| `06_insgesamt_und_pro_jahr` | A rank comparison for the three largest overall falls and the three largest annual falls. The CSV keeps both magnitudes and elapsed years. |
-| `07_erhebungsarten` | A table of income and consumption availability by region, based on the latest national report in 2015–2024. Countries with both contribute to each column. |
-| `08_einkommen_und_konsum` | One point per country for the median difference across same-country, same-reporting-year income–consumption pairs. Individual pairs are in the checks. |
+| `06_insgesamt_und_pro_jahr` | Compact table of overall and annual changes for the largest declines by either measure, with the actual comparison years and the strongest decline bold in each column. |
+| `07_erhebungsarten` | Number of countries in each region with at least one income–consumption pair in the same reporting year, using the same pairs as figure 8. |
+| `08_einkommen_und_konsum` | All same-country, same-reporting-year income–consumption pairs as transparent points, with the median per country in black. Jitter is vertical only, so the plotted differences on the x-axis remain exact. |
 | `09_alternative_armutsgrenzen` | The same published world series for each of the 3-, 4.20- and 8.30-dollar lines. |
 
 `output/checks/` contains input checksums, R session information, regional and world endpoints, and the
@@ -45,7 +45,7 @@ exit and changes of endpoints or method relative to the baseline. `country_chang
 the total, annual and relative changes and ranks for every included country. A relative change is
 missing when the initial quote is zero. `survey_method_coverage_countries.csv` records country-level
 categories, `survey_method_coverage_regions.csv` has the four-category counts, and `survey_method_pairs.csv`
-keeps both surveys' values and metadata. `survey_method_metadata_sensitivity.csv` gives results with and without restricting the
+keeps both surveys' values and metadata. `survey_pair_coverage_countries.csv` records which countries could form a pair. `survey_method_metadata_sensitivity.csv` gives results with and without restricting the
 metadata for the overlapping countries. The national 3-dollar quotes use `100 * headcount`.
 
 ## Layout

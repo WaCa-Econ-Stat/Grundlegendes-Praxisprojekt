@@ -213,24 +213,36 @@ plot <- ggplot(relativeData, aes(value, country_label)) +
   labs(x = NULL, y = NULL)
 saveFigureWithData(plot, relativeData, "05_absolut_und_relativ", width = 23, height = 12)
 
-# Compare ranks rather than magnitudes, keeping the same set of leading cases in both columns.
+# Compare the magnitudes for the countries with the largest declines on either measure.
 timeMetrics <- ranking[scenario == "baseline" & metric %in% c("change_pp", "annual_change_pp")]
 illustrated <- unique(c(
   head(timeMetrics[metric == "change_pp" & value < 0][order(value, country_code), country_code], 3L),
   head(timeMetrics[metric == "annual_change_pp" & value < 0][order(value, country_code), country_code], 3L)
 ))
-timeData <- timeMetrics[country_code %in% illustrated]
-timeData[, country_label := sprintf("%s (%d J.)", country_name, years_elapsed)]
-timeData[, metric_label := factor(metric, levels = c("change_pp", "annual_change_pp"),
-                                   labels = c("Insgesamt", "Pro Jahr"))]
-# Overleaf title: Wie ändert sich der Rang, wenn wir den Rückgang pro Jahr betrachten?
-# Overleaf caption: Rang 1 ist der stärkste Rückgang · Rang in der gesamten Vergleichsauswahl · Laufzeit am Ländernamen
-plot <- ggplot(timeData, aes(metric_label, rank_decline, group = country_code)) +
-  geom_line() +
-  geom_point() +
-  geom_text(data = timeData[metric == "change_pp"],
-            aes(label = country_label), hjust = 1, nudge_x = -0.06) +
-  scale_x_discrete(position = "top", expand = expansion(add = c(1.05, 0.3))) +
-  scale_y_reverse(breaks = scales::breaks_width(1)) +
-  labs(x = NULL, y = "Rang beim Rückgang")
-saveFigureWithData(plot, timeData, "06_insgesamt_und_pro_jahr", width = 22, height = 11)
+timeData <- dcast(timeMetrics[country_code %in% illustrated],
+                  country_code + country_name + start_year + end_year + years_elapsed ~ metric,
+                  value.var = "value")
+setorder(timeData, change_pp, country_code)
+timeData[, interval_label := sprintf("%d–%d (%d J.)", start_year, end_year, years_elapsed)]
+formatChange <- scales::label_number(accuracy = 0.01, decimal.mark = ",")
+timeData[, c("total_label", "annual_label") :=
+           .(formatChange(change_pp), formatChange(annual_change_pp))]
+timeData[, total_font := fifelse(change_pp == min(change_pp), "bold", "plain")]
+timeData[, annual_font := fifelse(annual_change_pp == min(annual_change_pp), "bold", "plain")]
+timeData[, row := .I]
+# Overleaf title: Wo ist der Rückgang insgesamt und pro Jahr am stärksten?
+# Overleaf caption: Änderung der Armutsquote zwischen zwei Erhebungen · stärkster Rückgang pro Spalte fett
+plot <- ggplot(timeData, aes(y = row)) +
+  geom_text(aes(x = 0, label = country_name), hjust = 0) +
+  geom_text(aes(x = 1.25, label = interval_label), hjust = 0) +
+  geom_text(aes(x = 3.21, label = total_label, fontface = total_font), hjust = 1) +
+  geom_text(aes(x = 4.42, label = annual_label, fontface = annual_font), hjust = 1) +
+  annotate("text", x = c(0, 1.25, 3.21, 4.42), y = -0.1,
+           label = c("Land", "Vergleichsjahre", "Insgesamt\n(Prozentpunkte)",
+                     "Pro Jahr\n(Prozentpunkte)"),
+           hjust = c(0, 0, 1, 1), fontface = "bold") +
+  annotate("segment", x = 0, xend = 4.42, y = 0.5, yend = 0.5, linewidth = 0.3) +
+  scale_x_continuous(limits = c(-0.08, 4.47)) +
+  scale_y_reverse(limits = c(max(1, nrow(timeData)) + 0.4, -0.8))
+saveFigureWithData(plot, timeData, "06_insgesamt_und_pro_jahr",
+                   width = 19, height = 5.7, plotTheme = theme_void())
