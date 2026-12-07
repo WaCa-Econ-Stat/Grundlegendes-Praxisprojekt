@@ -12,10 +12,11 @@ endpointChanges <- worldAndRegions[order(year), .(start_year = first(year), end_
 endpointChanges[, change_pp := end_pct - start_pct]
 writeCheck(endpointChanges, "world_and_region_endpoints")
 
+# Overleaf title: Extreme Armut nach Weltbankregion
+# Overleaf caption: Modellierte Regionalreihen · 3 internationale Dollar pro Tag (Kaufkraft 2021)
 plot <- ggplot(regionalTrends, aes(year, pct_below_3)) +
   geom_line() +
   expand_limits(y = 0) +
   facet_wrap(~ region_name, labeller = as_labeller(regionLabels), ncol = 3) +
-  labs(title = "Extreme Armut nach Weltbankregion", x = "Jahr", y = "Armutsquote (%)",
-       caption = "Modellierte Regionalreihen · 3 internationale Dollar pro Tag (Kaufkraft 2021)")
+  labs(x = "Jahr", y = "Armutsquote (%)")
 saveFigureWithData(plot, regionalTrends, "01_regionale_verlaeufe", width = 24, height = 16)

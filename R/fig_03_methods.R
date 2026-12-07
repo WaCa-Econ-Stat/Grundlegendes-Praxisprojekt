@@ -33,13 +33,13 @@ methodCoverage <- rbindlist(lapply(c("Einkommen", "Konsum"), function(method) {
            by = .(region_name, region_label, region_total)]
 }))
 methodCoverage[, share_pct := 100 * countries / region_total]
+# Overleaf title: Wo sind Einkommens- und Konsumdaten verfügbar?
+# Overleaf caption: Jüngste nationale Erhebung 2015–2024 · Länder mit beiden Methoden zählen in beiden Feldern.
 plot <- ggplot(methodCoverage, aes(share_pct, region_label)) +
   geom_col() +
   facet_wrap(~ method) +
   scale_x_continuous(limits = c(0, 100), breaks = c(0, 25, 50, 75, 100)) +
-  labs(title = "Wo sind Einkommens- und Konsumdaten verfügbar?",
-       x = "Anteil der Länder (%)", y = NULL,
-       caption = "Jüngste nationale Erhebung 2015–2024 · Länder mit beiden Methoden zählen in beiden Feldern.")
+  labs(x = "Anteil der Länder (%)", y = NULL)
 saveFigureWithData(plot, methodCoverage, "07_erhebungsarten", width = 24, height = 12)
 
 pairData <- surveys[year %between% c(1990L, 2024L) & !is.na(headcount) &
@@ -77,10 +77,10 @@ pairGroups <- rbindlist(list(
 writeCheck(pairGroups[, .(n_pairs = .N, median_pp = median(difference_pp)),
                       by = .(subset, country_code)], "survey_method_metadata_sensitivity")
 
+# Overleaf title: Wo liegt die Einkommensquote höher als die Konsumquote?
+# Overleaf caption: Einkommensquote minus Konsumquote im selben Land und Berichtsjahr · n = Zahl der Paare
 plot <- ggplot(countryMedians, aes(median_pp, country_label)) +
   geom_col() +
   geom_vline(xintercept = 0) +
-  labs(title = "Wo liegt die Einkommensquote höher als die Konsumquote?",
-       x = "Median der Differenzen (Prozentpunkte)", y = NULL,
-       caption = "Einkommensquote minus Konsumquote im selben Land und Berichtsjahr · n = Zahl der Paare")
+  labs(x = "Median der Differenzen (Prozentpunkte)", y = NULL)
 saveFigureWithData(plot, countryMedians, "08_einkommen_und_konsum", width = 23, height = 17)

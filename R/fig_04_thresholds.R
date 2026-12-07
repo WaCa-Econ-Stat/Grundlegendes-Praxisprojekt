@@ -16,6 +16,8 @@ thresholdYears <- worldThresholds[year %in% c(1990L, 2000L, 2010L, 2020L, 2024L)
 writeCheck(thresholdYears, "world_threshold_reference_years")
 
 lastYear <- max(worldThresholds$year)
+# Overleaf title: Wie verändert sich die globale Armut bei höheren Grenzen?
+# Overleaf caption: Modellierte Weltreihe · internationale Dollar pro Tag in Kaufkraft von 2021
 plot <- ggplot(worldThresholds, aes(year, poverty_pct, group = threshold_label)) +
   geom_line() +
   geom_text(data = worldThresholds[year == lastYear], aes(label = threshold_label),
@@ -23,7 +25,5 @@ plot <- ggplot(worldThresholds, aes(year, poverty_pct, group = threshold_label))
   scale_x_continuous(breaks = c(1990, 2000, 2010, 2020, lastYear),
                      expand = expansion(add = c(0.5, 6))) +
   expand_limits(y = 0) +
-  labs(title = "Wie verändert sich die globale Armut bei höheren Grenzen?",
-       x = "Jahr", y = "Armutsquote (%)",
-       caption = "Modellierte Weltreihe · internationale Dollar pro Tag in Kaufkraft von 2021")
+  labs(x = "Jahr", y = "Armutsquote (%)")
 saveFigureWithData(plot, worldThresholds, "09_alternative_armutsgrenzen", width = 22, height = 12)
