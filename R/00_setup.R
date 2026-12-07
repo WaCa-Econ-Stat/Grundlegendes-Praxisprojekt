@@ -3,6 +3,9 @@ library(data.table)
 library(ggplot2)
 # scales is used only via scales:: (not attached); it is in renv.lock as a ggplot2 dependency
 
+# Common scope: all reporting years in the analysis period.
+analysisYears <- c(1990L, 2024L)
+
 # ---- Labels (German) and fixed colours per entity ----
 # Names = values in the data; order = suggested factor/legend order
 # (scale_colour_manual(..., breaks = names(regionLabels)) or factor(levels = ...)).

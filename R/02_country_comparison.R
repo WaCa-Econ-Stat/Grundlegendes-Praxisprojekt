@@ -21,24 +21,10 @@ surveyIntervals <- function(observations) {
   }, by = .(country_code, country_name, region_name, welfare_type, spell_id, survey_comparability)]
 }
 
-# Rank periods by regional coverage, then country coverage, then duration. Earlier starts break ties.
-comparePeriods <- function(intervals) {
-  periods <- intervals[, .(regions = uniqueN(region_name), countries = uniqueN(country_code)),
-                       by = .(start_year, end_year, years_elapsed)]
-  setorder(periods, -regions, -countries, -years_elapsed, start_year)
-  periods[, selected := seq_len(.N) == 1L]
-  periods
-}
-
-selectCommonSeries <- function(intervals, period) {
-  common <- intervals[start_year == period$start_year & end_year == period$end_year]
-  setorder(common, country_code, -n_surveys, -owid_endpoints, welfare_type, spell_id)
-  common[!duplicated(country_code)]
-}
-
-selectLongestSeries <- function(intervals) {
-  longest <- copy(intervals)
-  setorder(longest, country_code, -years_elapsed, -n_surveys,
+# Apply both minima before selecting one comparable series per country.
+selectLongestSeries <- function(intervals, minimumSurveys, minimumYears) {
+  eligible <- intervals[n_surveys >= minimumSurveys & years_elapsed >= minimumYears]
+  setorder(eligible, country_code, -years_elapsed, -n_surveys,
            -owid_endpoints, start_year, welfare_type, spell_id)
-  longest[!duplicated(country_code)]
+  eligible[!duplicated(country_code)]
 }

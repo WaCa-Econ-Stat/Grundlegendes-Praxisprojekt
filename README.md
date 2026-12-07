@@ -27,14 +27,15 @@ with the same basename and the values used to draw it. The plots use ggplot2's s
 | Figure | Data behind it |
 | --- | --- |
 | `01_regionale_verlaeufe` | Published 3-dollar estimates for the seven World Bank regions, 1990–2024. |
-| `02_laendervergleich` | Up to five largest falls and rises in percentage points, using the same actual reporting years for every country. |
-| `03_regionaler_gegenlauf` | National and regional endpoints for up to three opposite-direction cases within the common period, one per region. Cases are ranked by the smaller of the two absolute changes. The complete series is in the checks. |
+| `02_laendervergleich` | Up to five largest annual falls and rises in percentage points, using the longest comparable series per country. |
+| `03_regionaler_gegenlauf` | National and regional endpoints for up to three opposite-direction cases within each country’s actual endpoint years, one per region. Cases are ranked by the smaller absolute annual change. The complete series is in the checks. |
 | `04_laenderauswahl_sensitivitaet` | Country counts and median interval lengths by the number of surveys in each country's longest comparable series. A `.tex` fragment accompanies the PDF and PNG. |
-| `04b_laender_je_auswahlregel` | One annual percentage-point change per country from its longest comparable series, grouped by the number of surveys, with a median for each group. |
-| `05_absolut_und_relativ` | The three largest increases in percentage points and the three largest relative increases in the common period, shown in both units with their initial quotes. |
+| `04b_mindestzahl_erhebungen` | The same annual ranking after requiring at least four surveys per series. |
+| `04c_mindestdauer` | The same annual ranking after requiring at least ten years between endpoints. |
+| `05_absolut_und_relativ` | The three largest increases in percentage points and the three largest relative increases from the longest comparable series, shown in both units with their initial quotes. |
 | `06_insgesamt_und_pro_jahr` | Two country dot plots for the same countries' longest comparable series, showing total and annual change in percentage points. |
 | `06b_relativ_insgesamt_und_pro_jahr` | Same countries and ordering as figure 6, showing total and annual relative percent changes. Each panel has its own x scale. |
-| `07a_regionale_erhebungsarten` | 100% stacked shares in all seven regions by the method in each country's latest national reporting year in 2015–2024. Every country in the course data counts once. |
+| `07a_regionale_erhebungsarten` | 100% stacked shares in all seven regions by the method in each country's latest national reporting year in 1990–2024. Each country with an eligible national quote counts once. |
 | `07_erhebungsarten` | Number of countries in each region with at least one income–consumption pair in the same reporting year, using the same pairs as figure 8. |
 | `08_einkommen_und_konsum` | All same-country, same-reporting-year income–consumption pairs as transparent points, with the median per country in black. Jitter is vertical only, so the plotted differences on the x-axis remain exact. |
 | `09_alternative_armutsgrenzen` | The same published world series for each of the 3-, 4.20- and 8.30-dollar lines. |
@@ -43,27 +44,25 @@ with the same basename and the values used to draw it. The plots use ggplot2's s
 
 All national comparisons use the 1990–2024 course data. A series is bounded by the welfare measure
 and a continuous spell with a known PIP comparability code. A break or missing code splits the spell.
-The common period uses exact reporting years. Among every eligible pair of years, it maximizes the
-number of World Bank regions represented, then the number of eligible countries, then the duration.
-An earlier start breaks any remaining tie. If a country has more than one eligible measure within
-that common period, the series with more surveys wins, followed by OWID endpoint coverage, then
-the welfare measure in alphabetical order.
+The baseline selects the longest comparable interval for each country using at least two surveys.
+The sensitivity comparisons require either at least four surveys or at least ten years between endpoints.
+The filter is applied before selection. Ties in length favour more surveys, more OWID endpoints,
+an earlier start and then alphabetical welfare type. Countries and endpoints can differ across rules.
+All three extreme-change plots use the same axis. The coverage table groups the baseline by the
+number of surveys, and the checks retain exact survey counts.
 
-The full-period comparison selects the longest comparable spell available to each country within
-1990–2024. The actual endpoints are the first and last eligible surveys in that spell. Exact survey
-counts and cumulative thresholds are exported. The plots group rows into 2, 3, 4, 5, 6–9, 10–19 and 20+ surveys.
-Groups can cover different countries and intervals. Annual change in percentage points is the endpoint
+Annual change in percentage points is the endpoint
 change divided by elapsed years. Total relative change is `100 * (end / start - 1)` and the compound
 annual relative change is `100 * ((end / start)^(1 / years_elapsed) - 1)`. Both relative measures are
 undefined when the initial quote is zero. A zero final quote yields −100% under both relative measures, regardless of the interval length. National 3-dollar quotes use `100 * headcount`.
 
 `output/checks/` contains input checksums, R session information and the following audit data:
 
-- `country_common_period_candidates.csv` records coverage and duration for every candidate period.
 - `country_comparable_survey_rows.csv` records the underlying surveys and their spell IDs.
-- `country_selection.csv` records eligible intervals and flags the common and longest selections.
-- `country_scenario_membership.csv` records the longest included series per country and whether it also appears in the common period.
-- `country_survey_counts.csv` lists exact and cumulative counts of series by survey frequency.
+- `country_selection.csv` records eligible intervals and flags selected intervals under each rule.
+- `country_scenario_membership.csv` records the baseline series per country and membership under the alternative rules.
+- `country_scenarios.csv` records the two minima and country and region counts per rule.
+- `country_survey_counts.csv` lists exact and cumulative counts of baseline series by survey frequency.
 - `country_change_metrics.csv` gives all four measures and the actual endpoints for each country in each comparison.
 - `country_change_rankings.csv` ranks those same rows separately by each of the four measures.
 - `survey_method_pairs.csv` gives the survey values and metadata for each income–consumption pair.

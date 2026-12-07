@@ -4,34 +4,32 @@ surveys <- readRDS("data_clean/surveys.rds")
 aggregates <- readRDS("data_clean/aggregates.rds")
 regions <- aggregates[type == "region" & !is_projection,
                       .(region_name, year, pct_below_3)]
-firstYear <- 1990L
-lastYear <- 2024L
-observations <- comparableSurveys(surveys, firstYear, lastYear)
+observations <- comparableSurveys(surveys, analysisYears[1L], analysisYears[2L])
 intervals <- surveyIntervals(observations)
 stopifnot(nrow(intervals) > 0L)
-periods <- comparePeriods(intervals)
-commonPeriod <- periods[selected == TRUE]
-common <- selectCommonSeries(intervals, commonPeriod)
-full <- selectLongestSeries(intervals)
-stopifnot(nrow(common) == commonPeriod$countries,
-          !anyDuplicated(common$country_code), !anyDuplicated(full$country_code))
+rules <- data.table(
+  scenario = c("full", "min_surveys", "min_years"),
+  minimum_surveys = c(2L, 4L, 2L),
+  minimum_years = c(1L, 1L, 10L),
+  figure = c("02_laendervergleich", "04b_mindestzahl_erhebungen", "04c_mindestdauer")
+)
+selections <- setNames(lapply(seq_len(nrow(rules)), function(i) {
+  selectLongestSeries(intervals, rules$minimum_surveys[i], rules$minimum_years[i])
+}), rules$scenario)
 
-writeCheck(periods, "country_common_period_candidates")
 writeCheck(observations[, .(country_code, region_name, year, welfare_type, spell_id,
                             survey_comparability, survey_acronym, survey_year, headcount)],
            "country_comparable_survey_rows")
 intervalKeys <- c("country_code", "welfare_type", "spell_id", "start_year", "end_year")
-intervals[, c("selected_common", "selected_full") := FALSE]
-intervals[common, on = intervalKeys, selected_common := TRUE]
-intervals[full, on = intervalKeys, selected_full := TRUE]
+for (scenarioName in names(selections)) {
+  selectionFlag <- paste0("selected_", scenarioName)
+  intervals[, (selectionFlag) := FALSE]
+  intervals[selections[[scenarioName]], on = intervalKeys, (selectionFlag) := TRUE]
+}
 writeCheck(intervals, "country_selection")
-writeCheck(data.table(
-  scenario = c("common", "full"), scope_start = c(commonPeriod$start_year, firstYear),
-  scope_end = c(commonPeriod$end_year, lastYear), shared_endpoints = c(TRUE, FALSE),
-  minimum_surveys = 2L, countries = c(nrow(common), nrow(full))
-), "country_scenarios")
 
-selected <- rbindlist(list(common = common, full = full), idcol = "scenario")
+selected <- rbindlist(selections, idcol = "scenario")
+stopifnot(!anyDuplicated(selected, by = c("scenario", "country_code")))
 selected[regions, on = .(region_name, start_year = year), region_start_pct := i.pct_below_3]
 selected[regions, on = .(region_name, end_year = year), region_end_pct := i.pct_below_3]
 stopifnot(!anyNA(selected[, .(region_start_pct, region_end_pct)]))
@@ -46,6 +44,12 @@ selected[, region_change_pp := region_end_pct - region_start_pct]
 selected[, region_annual_change_pp := region_change_pp / years_elapsed]
 selected[, countertrend := change_pp * region_change_pp < 0]
 writeCheck(selected[, .(countries = .N), by = .(scenario, region_name)], "country_selection_counts")
+scenarioSummary <- selected[, .(countries = .N, regions = uniqueN(region_name)), by = scenario]
+scenarioSummary <- merge(rules[, .(scenario, minimum_surveys, minimum_years)],
+                         scenarioSummary, by = "scenario", all.x = TRUE, sort = FALSE)
+scenarioSummary[is.na(countries), c("countries", "regions") := 0L]
+scenarioSummary[, `:=`(scope_start = analysisYears[1L], scope_end = analysisYears[2L])]
+writeCheck(scenarioSummary, "country_scenarios")
 
 # Rank total and annual changes in percentage points and in relative percent.
 metricColumns <- c("change_pp", "relative_change_pct", "annual_change_pp", "annual_relative_change_pct")
@@ -58,48 +62,62 @@ ranking[, rank_decline := frank(value, ties.method = "min", na.last = "keep"), b
 ranking[, rank_increase := frank(-value, ties.method = "min", na.last = "keep"), by = .(scenario, metric)]
 writeCheck(ranking, "country_change_rankings")
 
-common <- selected[scenario == "common"]
 full <- selected[scenario == "full"]
 surveyBands <- c("2", "3", "4", "5", "6–9", "10–19", "20+")
 full[, survey_band := factor(fcase(n_surveys >= 20L, "20+", n_surveys >= 10L, "10–19",
                                    n_surveys >= 6L, "6–9", default = NA_character_),
                              levels = surveyBands)]
 full[n_surveys < 6L, survey_band := as.character(n_surveys)]
-countryScope <- unique(surveys[year %between% c(firstYear, lastYear),
+countryScope <- unique(surveys[year %between% analysisYears,
                                .(country_code, country_name, region_name)])
-countryScope[, in_common_period := country_code %in% common$country_code]
+countryScope[, in_min_surveys := country_code %in% selections$min_surveys$country_code]
+countryScope[, in_min_years := country_code %in% selections$min_years$country_code]
 membership <- merge(countryScope, full[, .(country_code, welfare_type, spell_id, start_year, end_year,
                                            n_surveys, survey_band)], by = "country_code", all.x = TRUE)
 membership[, has_comparable_series := !is.na(n_surveys)]
 writeCheck(membership, "country_scenario_membership")
 
-# Show at most five countries in each direction, ordered by the total change.
+# Take at most five annual rises and five annual falls per rule.
 # Country code breaks any ties at the display cutoff.
-extremeChanges <- rbindlist(list(
-  head(common[change_pp < 0][order(change_pp, country_code)], 5L),
-  head(common[change_pp > 0][order(-change_pp, country_code)], 5L)
-))
-setorder(extremeChanges, change_pp, country_code)
-extremeChanges[, country_label := factor(country_name, levels = country_name)]
-# Overleaf title: Größte Rückgänge und Anstiege der Armutsquote
-# Overleaf caption: Gemeinsame Anfangs- und Endjahre. Bis zu fünf Länder je Richtung.
-plot <- ggplot(extremeChanges, aes(change_pp, country_label)) +
-  geom_col() +
-  geom_vline(xintercept = 0) +
-  labs(x = sprintf("Gesamtänderung %d–%d (Prozentpunkte)", commonPeriod$start_year, commonPeriod$end_year),
-       y = NULL)
-saveFigureWithData(plot, extremeChanges, "02_laendervergleich", width = 21, height = 14)
+annualLeaders <- selected[, rbindlist(list(
+  head(.SD[annual_change_pp < 0][order(annual_change_pp, country_code)], 5L),
+  head(.SD[annual_change_pp > 0][order(-annual_change_pp, country_code)], 5L)
+)), by = scenario]
+annualLeaders <- merge(annualLeaders, rules[, .(scenario, minimum_surveys, minimum_years)],
+                       by = "scenario", sort = FALSE)
+annualLimits <- range(c(0, annualLeaders$annual_change_pp))
+annualLabels <- scales::label_number(accuracy = 0.01, decimal.mark = ",")
+# Overleaf title (02): Größte Anstiege und Rückgänge pro Jahr
+# Overleaf caption (02): Je Land die längste vergleichbare Reihe mit mindestens zwei Erhebungen.
+# Overleaf caption (04b): Die gleiche Auswertung mit mindestens vier Erhebungen je Reihe.
+# Overleaf caption (04c): Die gleiche Auswertung mit einem Abstand von mindestens zehn Jahren.
+for (i in seq_len(nrow(rules))) {
+  figureData <- annualLeaders[scenario == rules$scenario[i]]
+  setorder(figureData, annual_change_pp, country_code)
+  figureData[, country_label := sprintf("%s (%d–%d)", country_name, start_year, end_year)]
+  figureData[, country_label := factor(country_label, levels = country_label)]
+  figureData[, change_label := annualLabels(annual_change_pp)]
+  plot <- ggplot(figureData, aes(annual_change_pp, country_label)) +
+    geom_col() +
+    geom_vline(xintercept = 0) +
+    geom_text(aes(label = change_label, hjust = fifelse(annual_change_pp < 0, 1.15, -0.15)),
+              size = 3) +
+    scale_x_continuous(limits = annualLimits, labels = labelNum,
+                       expand = expansion(mult = 0.10)) +
+    labs(x = "Änderung der Armutsquote (Prozentpunkte pro Jahr)", y = NULL)
+  saveFigureWithData(plot, figureData, rules$figure[i], width = 23, height = 14)
+}
 
 # Give priority to clear movements on both sides. Take at most one case per region.
-counterCases <- common[countertrend == TRUE]
-counterCases[, strength_pp := pmin(abs(change_pp), abs(region_change_pp))]
-setorder(counterCases, -strength_pp, country_code)
+counterCases <- full[countertrend == TRUE]
+counterCases[, strength_annual_pp := pmin(abs(annual_change_pp), abs(region_annual_change_pp))]
+setorder(counterCases, -strength_annual_pp, country_code)
 cases <- head(counterCases[!duplicated(region_name)], 3L)
 writeCheck(cases, "countertrend_selection")
 
-caseIntervals <- cases[, .(country_code, country_name, region_name, welfare_type, start_year, end_year)]
-nationalCase <- merge(surveys, caseIntervals[, .(country_code, welfare_type, start_year, end_year)],
-                      by = c("country_code", "welfare_type"))
+caseIntervals <- cases[, .(country_code, country_name, region_name, welfare_type, spell_id, start_year, end_year)]
+nationalCase <- merge(observations, caseIntervals[, .(country_code, welfare_type, spell_id, start_year, end_year)],
+                      by = c("country_code", "welfare_type", "spell_id"))
 nationalCase <- nationalCase[year >= start_year & year <= end_year,
   .(country_code, country_name, region_name, year, welfare_type, survey_year, survey_acronym,
     survey_comparability, poverty_pct = 100 * headcount, series = "national")]
@@ -129,7 +147,7 @@ caseData[, case_label := factor(sprintf("%s (%d–%d)", country_name, start_year
                                                  cases$start_year, cases$end_year))]
 # Overleaf title: Beispiele für eine gegenläufige Armutsentwicklung
 # Overleaf caption: Land und Region werden jeweils in denselben beiden Jahren verglichen.
-# Case score: the smaller absolute change of the country and region. One case per region, descending score.
+# Case score: the smaller absolute annual change of the country and region. One case per region.
 plot <- ggplot(caseData, aes(position, poverty_pct, group = series)) +
   geom_line(aes(linetype = series), show.legend = FALSE) +
   geom_point() +
@@ -181,26 +199,13 @@ writeLines(enc2utf8(c(
   "\\end{tabular}"
 )), file.path("output/figures", paste0(coverageName, ".tex")), useBytes = TRUE)
 
-medians <- full[, .(countries = .N, median_annual_change_pp = median(annual_change_pp)),
-                by = survey_band][order(survey_band)]
-# Overleaf title: Die Armutsquote sinkt im Median in allen Gruppen
-# Overleaf caption: Jeder Punkt zeigt den Median einer Gruppe. Null bedeutet keine Veränderung.
-plot <- ggplot(medians, aes(median_annual_change_pp, survey_band)) +
-  geom_vline(xintercept = 0) +
-  geom_point(size = 3) +
-  expand_limits(x = 0) +
-  scale_x_continuous(labels = labelNum) +
-  scale_y_discrete(limits = rev(surveyBands), drop = FALSE) +
-  labs(x = "Änderung der Armutsquote (Prozentpunkte pro Jahr)", y = "Erhebungen je Land")
-saveFigureWithData(plot, medians, "04b_laender_je_auswahlregel", width = 22, height = 11)
-
 # Show the three largest increases under either measure, on the same eligible countries.
-positiveChanges <- common[change_pp > 0 & !is.na(relative_change_pct)]
+positiveChanges <- full[change_pp > 0 & !is.na(relative_change_pct)]
 relativeCountries <- unique(c(
   head(positiveChanges[order(-change_pp, country_code), country_code], 3L),
   head(positiveChanges[order(-relative_change_pct, country_code), country_code], 3L)
 ))
-relativeData <- ranking[scenario == "common" & country_code %in% relativeCountries &
+relativeData <- ranking[scenario == "full" & country_code %in% relativeCountries &
                          metric %in% c("change_pp", "relative_change_pct") & !is.na(value)]
 startLabel <- scales::label_number(accuracy = 0.01, decimal.mark = ",", suffix = " %")
 relativeData[, country_label := sprintf("%s (Start: %s)", country_name,
@@ -210,7 +215,7 @@ relativeData[, country_label := factor(country_label, levels = relativeOrder)]
 relativeData[, metric_label := factor(metric, levels = c("change_pp", "relative_change_pct"),
                                        labels = c("Prozentpunkte", "Relativ zum Start (%)"))]
 # Overleaf title: Welcher Anstieg ist in Prozentpunkten und relativ am größten?
-# Overleaf caption: Beide Felder zeigen dieselben Länder und Jahre. Die Anfangsquote steht beim Ländernamen.
+# Overleaf caption: Beide Felder verwenden dieselben Länderreihen. Die Anfangsquote steht beim Ländernamen.
 plot <- ggplot(relativeData, aes(value, country_label)) +
   geom_col() +
   facet_wrap(~ metric_label, scales = "free_x") +

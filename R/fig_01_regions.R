@@ -1,6 +1,6 @@
 source("R/00_setup.R", local = TRUE, encoding = "UTF-8")
 aggregates <- readRDS("data_clean/aggregates.rds")
-worldAndRegions <- aggregates[type %in% c("world", "region") & year %between% c(1990L, 2024L),
+worldAndRegions <- aggregates[type %in% c("world", "region") & year %between% analysisYears,
                               .(region_name, region_code, type, year, is_projection, pct_below_3)]
 regionalTrends <- worldAndRegions[type == "region"]
 stopifnot(nrow(regionalTrends) == 7L * 35L, uniqueN(regionalTrends$region_name) == 7L,

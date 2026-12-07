@@ -2,7 +2,7 @@ source("R/00_setup.R", local = TRUE, encoding = "UTF-8")
 aggregates <- readRDS("data_clean/aggregates.rds")
 thresholdLabels <- c(pct_below_3 = "3 Dollar", pct_below_4_20 = "4,20 Dollar",
                      pct_below_8_30 = "8,30 Dollar")
-world <- aggregates[type == "world" & year %between% c(1990L, 2024L)]
+world <- aggregates[type == "world" & year %between% analysisYears]
 stopifnot(nrow(world) == 35L, identical(sort(world$year), 1990:2024),
           !any(world$is_projection), !anyNA(world[, names(thresholdLabels), with = FALSE]),
           all(world$pct_below_3 <= world$pct_below_4_20),

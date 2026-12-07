@@ -1,20 +1,22 @@
 source("R/00_setup.R", local = TRUE, encoding = "UTF-8")
 surveys <- readRDS("data_clean/surveys.rds")
 
-# The denominator is all countries with national PIP rows, including those without a recent survey.
-catalog <- unique(surveys[, .(country_code, country_name, region_name)])
+pairData <- surveys[year %between% analysisYears & !is.na(headcount) &
+                      welfare_type %in% names(welfareLabels),
+  .(country_code, country_name, region_name, year, welfare_type, survey_acronym,
+    survey_year, survey_coverage, survey_comparability, owid_selected, poverty_pct = 100 * headcount)]
+
+# Each country counts once, using the observed methods in its latest reporting year.
+catalog <- unique(pairData[, .(country_code, country_name, region_name)])
 stopifnot(!anyDuplicated(catalog$country_code))
-latest <- surveys[year %between% c(2015L, 2024L) & welfare_type %in% names(welfareLabels),
-                  .(welfare_type = welfare_type[year == max(year)], year = max(year)),
-                  by = country_code]
-latestTypes <- latest[, .(latest_year = first(year), n_methods = uniqueN(welfare_type),
+latest <- pairData[, .SD[year == max(year)], by = country_code]
+coverageCountries <- latest[, .(country_name = first(country_name), region_name = first(region_name),
+  latest_year = first(year), n_methods = uniqueN(welfare_type),
   method_category = if (uniqueN(welfare_type) == 2L) "Beide" else welfareLabels[first(welfare_type)]),
   by = country_code]
-coverageCountries <- merge(catalog, latestTypes, by = "country_code", all.x = TRUE)
-coverageCountries[is.na(latest_year), method_category := "Keine Erhebung im Zeitfenster"]
 writeCheck(coverageCountries, "survey_method_coverage_countries")
 
-methodLevels <- c("Einkommen", "Konsum", "Beide", "Keine Erhebung im Zeitfenster")
+methodLevels <- c("Einkommen", "Konsum", "Beide")
 coverage <- coverageCountries[, .(countries = .N), by = .(region_name, method_category)]
 coverage <- merge(CJ(region_name = sort(unique(catalog$region_name)), method_category = methodLevels),
                   coverage, by = c("region_name", "method_category"), all.x = TRUE)
@@ -27,7 +29,6 @@ stopifnot(sum(coverage$countries) == nrow(catalog),
           all(abs(coverage[, sum(share_pct), by = region_name]$V1 - 100) < 1e-8))
 writeCheck(coverage, "survey_method_coverage_regions")
 
-# Restore the seven-region composition from 32e5fb3 using the current course data.
 regionalMethods <- copy(coverage)
 regionOrder <- unique(surveys[, .(region_code, region_name)])[order(region_code), region_name]
 regionalMethods[, region := factor(region_name, levels = rev(regionOrder))]
@@ -38,7 +39,7 @@ regionAxis <- regionalMethods[, .(n = first(region_total)), by = region_name]
 regionAxis[, axis_name := sprintf("%s\n(n = %d Länder)", regionLabels[region_name], n)]
 
 # Overleaf title: Erhebungsarten nach Weltbankregion
-# Overleaf caption: Jedes Land zählt einmal mit seinem jüngsten nationalen Erhebungsjahr zwischen 2015 und 2024.
+# Overleaf caption: Jedes Land zählt einmal mit seinem jüngsten nationalen Erhebungsjahr zwischen 1990 und 2024.
 plot <- ggplot(regionalMethods, aes(region, share_pct, fill = method, group = method)) +
   geom_col(width = 0.65, position = position_stack(reverse = TRUE)) +
   geom_text(aes(label = share_label, colour = label_colour),
@@ -55,10 +56,6 @@ plot <- ggplot(regionalMethods, aes(region, share_pct, fill = method, group = me
 saveFigureWithData(plot, regionalMethods, "07a_regionale_erhebungsarten",
                    width = 25, height = 14)
 
-pairData <- surveys[year %between% c(1990L, 2024L) & !is.na(headcount) &
-                      welfare_type %in% names(welfareLabels),
-  .(country_code, country_name, region_name, year, welfare_type, survey_acronym,
-    survey_year, survey_coverage, survey_comparability, owid_selected, poverty_pct = 100 * headcount)]
 pairs <- merge(pairData[welfare_type == "income"], pairData[welfare_type == "consumption"],
                by = c("country_code", "year"), suffixes = c("_income", "_consumption"))
 stopifnot(!anyDuplicated(pairs, by = c("country_code", "year")),
