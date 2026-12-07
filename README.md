@@ -29,7 +29,7 @@ with the same basename and the values used to draw it. The plots use ggplot2's s
 | `01_regionale_verlaeufe` | Published 3-dollar estimates for the seven World Bank regions, 1990–2024. |
 | `02_laendervergleich` | Up to five largest falls and rises in total percentage points in the baseline selection, with both endpoints and survey metadata. |
 | `03_regionaler_gegenlauf` | National and regional endpoints for up to three opposite-direction cases, one per region. Cases are ranked by the smaller of the two absolute changes. The complete series is in the checks. |
-| `04_laenderauswahl_sensitivitaet` | A table giving one country count per selection rule. The CSV also records the number from Sub-Saharan Africa. |
+| `04_laenderauswahl_sensitivitaet` | Compact table of year windows, minimum survey counts and eligible countries. A `.tex` fragment is available alongside the PDF and PNG. The CSV also records the country count from Sub-Saharan Africa. |
 | `04b_laender_je_auswahlregel` | Rank by direction and inclusion in each scenario, for the countries in figure 2 and any additional scenario leaders. A dash means excluded. |
 | `05_absolut_und_relativ` | The three largest increases in percentage points and the three largest relative increases, shown in both units with their initial quotes. |
 | `06_insgesamt_und_pro_jahr` | A rank comparison for the three largest overall falls and the three largest annual falls. The CSV keeps both magnitudes and elapsed years. |

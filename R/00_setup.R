@@ -68,10 +68,11 @@ writeCheck <- function(data, name) {
   fwrite(data, file.path("output/checks", paste0(name, ".csv")))
 }
 
-saveFigureWithData <- function(plot, data, name, width = figWidth, height = figHeight) {
+saveFigureWithData <- function(plot, data, name, width = figWidth, height = figHeight,
+                               plotTheme = theme_grey()) {
   dir.create("output/figure_data", recursive = TRUE, showWarnings = FALSE)
   oldPalette <- options(ggplot2.discrete.colour = NULL, ggplot2.discrete.fill = NULL)
   on.exit(options(oldPalette), add = TRUE)
-  saveFigure(plot + theme_grey(), name, width, height)
+  saveFigure(plot + plotTheme, name, width, height)
   fwrite(data, file.path("output/figure_data", paste0(name, ".csv")))
 }

@@ -130,13 +130,32 @@ coverage <- selected[, .(total_countries = .N,
                      by = scenario]
 coverage <- merge(scenarios, coverage, by.x = "id", by.y = "scenario", all.x = TRUE)
 coverage[is.na(total_countries), c("total_countries", "subsaharan_countries") := .(0L, 0L)]
-coverage[, scenario_label := factor(label, levels = rev(scenarios$label))]
+coverage <- coverage[match(scenarios$id, id)]
+coverage[, window_label := fifelse(tolerance == 0L, "Exakte Jahre",
+                                   sprintf("±%d %s", tolerance, fifelse(tolerance == 1L, "Jahr", "Jahre")))]
+coverage[, row := .I]
 # Overleaf title: Wie viele Länder bleiben bei jeder Auswahlregel?
-plot <- ggplot(coverage, aes("Vergleichbare Länder", scenario_label, label = total_countries)) +
-  geom_text() +
-  scale_x_discrete(position = "top") +
-  labs(x = NULL, y = NULL)
-saveFigureWithData(plot, coverage, "04_laenderauswahl_sensitivitaet", width = 14, height = 8)
+plot <- ggplot(coverage, aes(y = row)) +
+  geom_text(aes(x = 0, label = window_label), hjust = 0) +
+  geom_text(aes(x = 1.65, label = minimum_surveys), hjust = 1) +
+  geom_text(aes(x = 2.45, label = total_countries), hjust = 1) +
+  annotate("text", x = c(0, 1.65, 2.45), y = 0,
+           label = c("Jahresfenster", "Mind. Erhebungen", "Länder"),
+           hjust = c(0, 1, 1), fontface = "bold") +
+  annotate("segment", x = 0, xend = 2.45, y = 0.48, yend = 0.48, linewidth = 0.3) +
+  scale_x_continuous(limits = c(-0.02, 2.47)) +
+  scale_y_reverse(limits = c(nrow(coverage) + 0.4, -0.35))
+coverageName <- "04_laenderauswahl_sensitivitaet"
+saveFigureWithData(plot, coverage, coverageName, width = 11, height = 5, plotTheme = theme_void())
+
+latexWindow <- sub("^±([0-9]+)", "$\\\\pm \\1$", coverage$window_label)
+writeLines(enc2utf8(c(
+  "\\begin{tabular}{@{}lrr@{}}",
+  "Jahresfenster & Mind. Erhebungen & Länder \\\\",
+  "\\hline",
+  sprintf("%s & %d & %d \\\\", latexWindow, coverage$minimum_surveys, coverage$total_countries),
+  "\\end{tabular}"
+)), file.path("output/figures", paste0(coverageName, ".tex")), useBytes = TRUE)
 
 # Show the same countries across scenarios. Add any scenario leaders outside figure 2.
 totalRanks <- ranking[metric == "change_pp",
