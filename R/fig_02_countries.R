@@ -37,15 +37,21 @@ selected[regions, on = .(region_name, end_year = year), region_end_pct := i.pct_
 stopifnot(!anyNA(selected[, .(region_start_pct, region_end_pct)]))
 selected[, change_pp := end_pct - start_pct]
 selected[, annual_change_pp := change_pp / years_elapsed]
-selected[, relative_change_pct := NA_real_]
-selected[start_pct > 0, relative_change_pct := 100 * change_pp / start_pct]
+selected[, c("relative_change_pct", "annual_relative_change_pct") := NA_real_]
+selected[start_pct > 0, c("relative_change_pct", "annual_relative_change_pct") := .(
+  100 * change_pp / start_pct,
+  100 * expm1(log(end_pct / start_pct) / years_elapsed)
+)]
 selected[, region_change_pp := region_end_pct - region_start_pct]
 selected[, region_annual_change_pp := region_change_pp / years_elapsed]
 selected[, countertrend := change_pp * region_change_pp < 0]
 writeCheck(selected[, .(countries = .N), by = .(scenario, region_name)], "country_selection_counts")
 
-# Rank the same eligible rows separately by total, annual and relative change.
-metricColumns <- c("change_pp", "annual_change_pp", "relative_change_pct")
+# Rank total and annual changes in percentage points and in relative percent.
+metricColumns <- c("change_pp", "relative_change_pct", "annual_change_pp", "annual_relative_change_pct")
+writeCheck(selected[, c("scenario", "country_code", "country_name", "region_name", "welfare_type",
+                        "start_year", "end_year", "years_elapsed", "n_surveys", "start_pct", "end_pct",
+                        metricColumns), with = FALSE], "country_change_metrics")
 ranking <- melt(selected, id.vars = setdiff(names(selected), metricColumns),
                 measure.vars = metricColumns, variable.name = "metric", value.name = "value")
 ranking[, rank_decline := frank(value, ties.method = "min", na.last = "keep"), by = .(scenario, metric)]
@@ -210,36 +216,44 @@ plot <- ggplot(relativeData, aes(value, country_label)) +
   labs(x = NULL, y = NULL)
 saveFigureWithData(plot, relativeData, "05_absolut_und_relativ", width = 23, height = 12)
 
-# Compare the magnitudes for the countries with the largest declines on either measure.
-timeMetrics <- ranking[scenario == "full" & metric %in% c("change_pp", "annual_change_pp")]
-illustrated <- unique(c(
-  head(timeMetrics[metric == "change_pp" & value < 0][order(value, country_code), country_code], 3L),
-  head(timeMetrics[metric == "annual_change_pp" & value < 0][order(value, country_code), country_code], 3L)
-))
-timeData <- dcast(timeMetrics[country_code %in% illustrated],
-                  country_code + country_name + start_year + end_year + years_elapsed ~ metric,
-                  value.var = "value")
+# Compare all four measures on the same countries from the longest-series analysis.
+# Select the strongest rise and fall by each measure among the rows with a positive initial quote.
+leaderCandidates <- ranking[scenario == "full" & start_pct > 0 & !is.na(value) & value != 0]
+leaderCandidates[, direction := sign(value)]
+leaderCandidates[, magnitude := abs(value)]
+setorder(leaderCandidates, metric, direction, -magnitude, country_code)
+illustrated <- leaderCandidates[!duplicated(leaderCandidates, by = c("metric", "direction")),
+                                unique(country_code)]
+
+timeData <- full[country_code %in% illustrated,
+  c("country_code", "country_name", "start_year", "end_year", "years_elapsed",
+    "start_pct", "end_pct", metricColumns), with = FALSE]
 setorder(timeData, change_pp, country_code)
 timeData[, interval_label := sprintf("%d–%d (%d J.)", start_year, end_year, years_elapsed)]
-formatChange <- scales::label_number(accuracy = 0.01, decimal.mark = ",")
-timeData[, c("total_label", "annual_label") :=
-           .(formatChange(change_pp), formatChange(annual_change_pp))]
-timeData[, total_font := fifelse(change_pp == min(change_pp), "bold", "plain")]
-timeData[, annual_font := fifelse(annual_change_pp == min(annual_change_pp), "bold", "plain")]
 timeData[, row := .I]
-# Overleaf title: Wo ist der Rückgang insgesamt und pro Jahr am stärksten?
-# Overleaf caption: Je Land längste vergleichbare Reihe · unterschiedliche Laufzeiten · stärkster Rückgang pro Spalte fett
+
+metricPositions <- setNames(c(3.0, 4.0, 5.2, 6.2), metricColumns)
+metricCells <- melt(timeData, id.vars = "row", measure.vars = metricColumns,
+                    variable.name = "metric", value.name = "value")
+metricCells[, x_position := unname(metricPositions[as.character(metric)])]
+metricCells[, value_label := scales::label_number(accuracy = 0.01, decimal.mark = ",")(value)]
+metricCells[, emphasis := fifelse((value < 0 & value == min(value)) |
+                                   (value > 0 & value == max(value)), "bold", "plain"),
+            by = metric]
+# Overleaf title: Wie ändern sich die größten Anstiege und Rückgänge je nach Kennzahl?
+# Overleaf caption: Längste vergleichbare Reihe je Land · stärkster Anstieg und Rückgang pro Spalte fett
+# A zero final quote yields −100 % under both relative measures, regardless of duration.
 plot <- ggplot(timeData, aes(y = row)) +
   geom_text(aes(x = 0, label = country_name), hjust = 0) +
-  geom_text(aes(x = 1.25, label = interval_label), hjust = 0) +
-  geom_text(aes(x = 3.21, label = total_label, fontface = total_font), hjust = 1) +
-  geom_text(aes(x = 4.42, label = annual_label, fontface = annual_font), hjust = 1) +
-  annotate("text", x = c(0, 1.25, 3.21, 4.42), y = -0.1,
-           label = c("Land", "Vergleichsjahre", "Insgesamt\n(Prozentpunkte)",
-                     "Pro Jahr\n(Prozentpunkte)"),
-           hjust = c(0, 0, 1, 1), fontface = "bold") +
-  annotate("segment", x = 0, xend = 4.42, y = 0.61, yend = 0.61, linewidth = 0.3) +
-  scale_x_continuous(limits = c(-0.08, 4.47)) +
+  geom_text(aes(x = 1.34, label = interval_label), hjust = 0) +
+  geom_text(data = metricCells, aes(x = x_position, label = value_label, fontface = emphasis),
+            hjust = 1) +
+  annotate("text", x = c(0, 1.34, metricPositions), y = -0.1,
+           label = c("Land", "Vergleichsjahre", "Insgesamt\n(Prozentpunkte)", "Insgesamt\n(relativ, %)",
+                     "Pro Jahr\n(Prozentpunkte)", "Pro Jahr\n(relativ, %)"),
+           hjust = c(0, 0, 1, 1, 1, 1), fontface = "bold") +
+  annotate("segment", x = 0, xend = max(metricPositions), y = 0.61, yend = 0.61, linewidth = 0.3) +
+  scale_x_continuous(limits = c(-0.08, max(metricPositions) + 0.06)) +
   scale_y_reverse(limits = c(max(1, nrow(timeData)) + 0.4, -0.8))
 saveFigureWithData(plot, timeData, "06_insgesamt_und_pro_jahr",
-                   width = 19, height = 6.7, plotTheme = theme_void())
+                   width = 25, height = 3.8 + 0.55 * max(1, nrow(timeData)), plotTheme = theme_void())

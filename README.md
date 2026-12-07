@@ -32,7 +32,7 @@ with the same basename and the values used to draw it. The plots use ggplot2's s
 | `04_laenderauswahl_sensitivitaet` | Country counts and median interval lengths by the number of surveys in each country's longest comparable series. A `.tex` fragment accompanies the PDF and PNG. |
 | `04b_laender_je_auswahlregel` | One annual percentage-point change per country from its longest comparable series, grouped by the number of surveys, with a median for each group. |
 | `05_absolut_und_relativ` | The three largest increases in percentage points and the three largest relative increases in the common period, shown in both units with their initial quotes. |
-| `06_insgesamt_und_pro_jahr` | Overall and annual changes based on countries' longest comparable series. Actual comparison years and both measures are shown for the largest declines by either measure. |
+| `06_insgesamt_und_pro_jahr` | Four measures side by side for the same countries' longest comparable series: total and annual changes, both in percentage points and relative percent. |
 | `07_erhebungsarten` | Number of countries in each region with at least one income–consumption pair in the same reporting year, using the same pairs as figure 8. |
 | `08_einkommen_und_konsum` | All same-country, same-reporting-year income–consumption pairs as transparent points, with the median per country in black. Jitter is vertical only, so the plotted differences on the x-axis remain exact. |
 | `09_alternative_armutsgrenzen` | The same published world series for each of the 3-, 4.20- and 8.30-dollar lines. |
@@ -50,9 +50,10 @@ the welfare measure in alphabetical order.
 The full-period comparison selects the longest comparable spell available to each country within
 1990–2024. The actual endpoints are the first and last eligible surveys in that spell. Exact survey
 counts and cumulative thresholds are exported. The plots group rows into 2, 3, 4, 5, 6–9, 10–19 and 20+ surveys.
-Groups can cover different countries and intervals. Annual change is the endpoint change divided
-by elapsed years. A relative change is undefined when the initial quote is zero. National 3-dollar
-quotes use `100 * headcount`.
+Groups can cover different countries and intervals. Annual change in percentage points is the endpoint
+change divided by elapsed years. Total relative change is `100 * (end / start - 1)` and the compound
+annual relative change is `100 * ((end / start)^(1 / years_elapsed) - 1)`. Both relative measures are
+undefined when the initial quote is zero. A zero final quote yields −100% under both relative measures, regardless of the interval length. National 3-dollar quotes use `100 * headcount`.
 
 `output/checks/` contains input checksums, R session information and the following audit data:
 
@@ -61,7 +62,8 @@ quotes use `100 * headcount`.
 - `country_selection.csv` records eligible intervals and flags the common and longest selections.
 - `country_scenario_membership.csv` records the longest included series per country and whether it also appears in the common period.
 - `country_survey_counts.csv` lists exact and cumulative counts of series by survey frequency.
-- `country_change_rankings.csv` gives total, annual and relative changes and ranks for both comparisons.
+- `country_change_metrics.csv` gives all four measures and the actual endpoints for each country in each comparison.
+- `country_change_rankings.csv` ranks those same rows separately by each of the four measures.
 - `survey_method_pairs.csv` gives the survey values and metadata for each income–consumption pair.
   `survey_pair_coverage_countries.csv` records which countries could form a pair, and
   `survey_method_metadata_sensitivity.csv` gives results with and without restricting the metadata
