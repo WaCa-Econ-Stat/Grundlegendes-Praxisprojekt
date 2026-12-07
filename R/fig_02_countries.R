@@ -229,31 +229,30 @@ timeData <- full[country_code %in% illustrated,
   c("country_code", "country_name", "start_year", "end_year", "years_elapsed",
     "start_pct", "end_pct", metricColumns), with = FALSE]
 setorder(timeData, change_pp, country_code)
-timeData[, interval_label := sprintf("%d–%d (%d J.)", start_year, end_year, years_elapsed)]
-timeData[, row := .I]
+timeData[, country_label := sprintf("%s (%d–%d)", country_name, start_year, end_year)]
+timeData[, country_label := factor(country_label, levels = rev(country_label))]
 
-metricPositions <- setNames(c(3.0, 4.0, 5.2, 6.2), metricColumns)
-metricCells <- melt(timeData, id.vars = "row", measure.vars = metricColumns,
-                    variable.name = "metric", value.name = "value")
-metricCells[, x_position := unname(metricPositions[as.character(metric)])]
-metricCells[, value_label := scales::label_number(accuracy = 0.01, decimal.mark = ",")(value)]
-metricCells[, emphasis := fifelse((value < 0 & value == min(value)) |
-                                   (value > 0 & value == max(value)), "bold", "plain"),
-            by = metric]
-# Overleaf title: Wie ändern sich die größten Anstiege und Rückgänge je nach Kennzahl?
-# Overleaf caption: Längste vergleichbare Reihe je Land · stärkster Anstieg und Rückgang pro Spalte fett
-# A zero final quote yields −100 % under both relative measures, regardless of duration.
-plot <- ggplot(timeData, aes(y = row)) +
-  geom_text(aes(x = 0, label = country_name), hjust = 0) +
-  geom_text(aes(x = 1.34, label = interval_label), hjust = 0) +
-  geom_text(data = metricCells, aes(x = x_position, label = value_label, fontface = emphasis),
-            hjust = 1) +
-  annotate("text", x = c(0, 1.34, metricPositions), y = -0.1,
-           label = c("Land", "Vergleichsjahre", "Insgesamt\n(Prozentpunkte)", "Insgesamt\n(relativ, %)",
-                     "Pro Jahr\n(Prozentpunkte)", "Pro Jahr\n(relativ, %)"),
-           hjust = c(0, 0, 1, 1, 1, 1), fontface = "bold") +
-  annotate("segment", x = 0, xend = max(metricPositions), y = 0.61, yend = 0.61, linewidth = 0.3) +
-  scale_x_continuous(limits = c(-0.08, max(metricPositions) + 0.06)) +
-  scale_y_reverse(limits = c(max(1, nrow(timeData)) + 0.4, -0.8))
-saveFigureWithData(plot, timeData, "06_insgesamt_und_pro_jahr",
-                   width = 25, height = 3.8 + 0.55 * max(1, nrow(timeData)), plotTheme = theme_void())
+metricPoints <- melt(timeData, id.vars = setdiff(names(timeData), metricColumns),
+                     measure.vars = metricColumns, variable.name = "metric", value.name = "value")
+metricPoints[, period_label := factor(
+  fifelse(metric %in% c("change_pp", "relative_change_pct"), "Insgesamt", "Pro Jahr"),
+  levels = c("Insgesamt", "Pro Jahr")
+)]
+metricPoints[, unit := fifelse(metric %in% c("change_pp", "annual_change_pp"),
+                                "Prozentpunkte", "Relativ (%)")]
+
+# Overleaf title (06): Wie unterscheiden sich die Änderungen in Prozentpunkten insgesamt und pro Jahr?
+# Overleaf title (06b): Wie unterscheiden sich die relativen Änderungen insgesamt und pro Jahr?
+# Overleaf caption: Dieselben Länder und Erhebungsjahre in beiden Grafiken · längste vergleichbare Reihe je Land
+# Each panel has its own x scale. A final quote of zero gives −100 % for both relative measures.
+figureNames <- c("Prozentpunkte" = "06_insgesamt_und_pro_jahr",
+                 "Relativ (%)" = "06b_relativ_insgesamt_und_pro_jahr")
+for (figureUnit in names(figureNames)) {
+  figureData <- metricPoints[unit == figureUnit]
+  plot <- ggplot(figureData, aes(value, country_label)) +
+    geom_vline(xintercept = 0, colour = "grey40") +
+    geom_point(size = 2.8) +
+    facet_wrap(~ period_label, scales = "free_x", nrow = 1) +
+    labs(x = sprintf("Änderung · %s", figureUnit), y = NULL)
+  saveFigureWithData(plot, figureData, figureNames[[figureUnit]], width = 23, height = 11)
+}
