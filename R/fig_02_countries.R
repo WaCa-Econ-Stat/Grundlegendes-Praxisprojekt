@@ -56,27 +56,20 @@ membership[included & in_baseline, changed_series := start_year != baseline_star
              end_year != baseline_end | welfare_type != baseline_method]
 writeCheck(membership, "country_scenario_membership")
 
+plotLimit <- max(baseline$start_pct, baseline$end_pct, 1)
+plot <- ggplot(baseline, aes(start_pct, end_pct)) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey40") +
+  geom_point() +
+  coord_equal(xlim = c(0, plotLimit), ylim = c(0, plotLimit)) +
+  labs(title = "Wie hat sich die Armutsquote verändert?",
+       x = sprintf("Armutsquote um %d (%%)", targetStart),
+       y = sprintf("Armutsquote um %d (%%)", targetEnd),
+       caption = sprintf("%d Länder · Die gestrichelte Linie markiert gleiche Quoten.", nrow(baseline)))
+saveFigureWithData(plot, baseline, "02_laendervergleich", width = 17, height = 16)
+
 # Use the largest absolute countertrend, with country code as a stable tie breaker.
 counterCases <- baseline[countertrend == TRUE][order(-abs(change_pp), country_code)]
 counterCode <- head(counterCases$country_code, 1L)
-mainCases <- ranking[scenario == "baseline" & metric == "change_pp" &
-                       ((value < 0 & rank_decline == 1) | (value > 0 & rank_increase == 1))]
-baseline[, label := fifelse(country_code %in% c(mainCases$country_code, counterCode),
-                           sprintf("%s (%d–%d)", country_name, start_year, end_year), "")]
-plotLimit <- max(baseline$start_pct, baseline$end_pct, 1)
-plot <- ggplot(baseline, aes(start_pct, end_pct, colour = region_name)) +
-  geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
-  geom_point() +
-  geom_text(data = baseline[nzchar(label)], aes(label = label), vjust = -0.5,
-            check_overlap = TRUE, show.legend = FALSE) +
-  coord_equal(xlim = c(0, plotLimit), ylim = c(0, plotLimit)) +
-  scale_colour_discrete(labels = regionLabels) +
-  labs(title = "Armutsquote am Anfang und Ende des Länderintervalls",
-       x = "Anfangsquote (%)", y = "Endquote (%)", colour = "Weltbankregion",
-       caption = sprintf("Nationale Erhebungen um %d und %d · %d Länder · ±2 Jahre, min. 3 Erhebungen",
-                         targetStart, targetEnd, nrow(baseline)))
-saveFigureWithData(plot, baseline, "02_laendervergleich", width = 24, height = 16)
-
 case <- baseline[country_code %in% counterCode]
 caseColumns <- c("country_code", "country_name", "region_name", "year", "welfare_type",
                  "survey_year", "survey_acronym", "survey_comparability", "poverty_pct", "series")
