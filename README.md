@@ -27,11 +27,12 @@ with the same basename and the values used to draw it. The plots use ggplot2's s
 | Figure | Data behind it |
 | --- | --- |
 | `01_regionale_verlaeufe` | Published 3-dollar estimates for the seven World Bank regions, 1990–2024. |
-| `02_laendervergleich` | Up to three largest falls and rises in total percentage points in the baseline selection, with both endpoints and survey metadata. |
+| `02_laendervergleich` | Up to five largest falls and rises in total percentage points in the baseline selection, with both endpoints and survey metadata. |
 | `03_regionaler_gegenlauf` | Two total changes in percentage points over the same years, one national and one regional. The complete series is in the checks. |
 | `04_laenderauswahl_sensitivitaet` | One country count per selection rule. The CSV also records the number from Sub-Saharan Africa. |
-| `05_absolut_und_relativ` | The countries with the largest increases in percentage points and in relative terms, shown in both units with their initial quotes. |
-| `06_insgesamt_und_pro_jahr` | The countries with the largest falls overall or per year, shown in both units with their elapsed years. |
+| `04b_laender_je_auswahlregel` | Rank by direction and inclusion in each scenario, for the countries in figure 2 and any additional scenario leaders. A dash means excluded. |
+| `05_absolut_und_relativ` | The three largest increases in percentage points and the three largest relative increases, shown in both units with their initial quotes. |
+| `06_insgesamt_und_pro_jahr` | The three largest overall falls and the three largest annual falls, shown in both units with their elapsed years. |
 | `07_erhebungsarten` | Availability of income and consumption data by region, based on the latest national report in 2015–2024. Countries with both contribute to each panel. |
 | `08_einkommen_und_konsum` | One median per country from same-country, same-reporting-year income–consumption pairs. Individual pairs are in the checks. |
 | `09_alternative_armutsgrenzen` | The same published world series for each of the 3-, 4.20- and 8.30-dollar lines. |
