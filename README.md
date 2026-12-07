@@ -28,12 +28,12 @@ with the same basename and the values used to draw it. The plots use ggplot2's s
 | --- | --- |
 | `01_regionale_verlaeufe` | Published 3-dollar estimates for the seven World Bank regions, 1990–2024. |
 | `02_laendervergleich` | Up to three largest falls and rises in total percentage points in the baseline selection, with both endpoints and survey metadata. |
-| `03_regionaler_gegenlauf` | National survey points and published regional estimates in the same years. The example is the largest absolute national change among opposite-sign cases. |
-| `04_laenderauswahl_sensitivitaet` | Numbers of countries by selection rule, with Sub-Saharan Africa identified within each total. |
-| `05_absolut_und_relativ` | Baseline countries with defined relative changes. The start rate distinguishes countries below 1%. |
-| `06_insgesamt_und_pro_jahr` | Identical countries in both panels, from the two largest falls and rises by either metric. Their interval lengths appear beside the country names. |
-| `07_erhebungsarten` | Country counts and denominators by region and the methods in each country's latest national reporting year, 2015–2024. |
-| `08_einkommen_und_konsum` | Income–consumption pairs for the same country and reporting year, both surveys' metadata, and the country median of the differences. |
+| `03_regionaler_gegenlauf` | Two total changes in percentage points over the same years, one national and one regional. The complete series is in the checks. |
+| `04_laenderauswahl_sensitivitaet` | One country count per selection rule. The CSV also records the number from Sub-Saharan Africa. |
+| `05_absolut_und_relativ` | The countries with the largest increases in percentage points and in relative terms, shown in both units with their initial quotes. |
+| `06_insgesamt_und_pro_jahr` | The countries with the largest falls overall or per year, shown in both units with their elapsed years. |
+| `07_erhebungsarten` | Availability of income and consumption data by region, based on the latest national report in 2015–2024. Countries with both contribute to each panel. |
+| `08_einkommen_und_konsum` | One median per country from same-country, same-reporting-year income–consumption pairs. Individual pairs are in the checks. |
 | `09_alternative_armutsgrenzen` | The same published world series for each of the 3-, 4.20- and 8.30-dollar lines. |
 
 `output/checks/` contains input checksums, R session information, regional and world endpoints, and the
@@ -43,7 +43,8 @@ the number of surveys and the first exclusion reason. `country_scenario_membersh
 exit and changes of endpoints or method relative to the baseline. `country_change_rankings.csv` gives
 the total, annual and relative changes and ranks for every included country. A relative change is
 missing when the initial quote is zero. `survey_method_coverage_countries.csv` records country-level
-categories and `survey_method_metadata_sensitivity.csv` gives results with and without restricting the
+categories, `survey_method_coverage_regions.csv` has the four-category counts, and `survey_method_pairs.csv`
+keeps both surveys' values and metadata. `survey_method_metadata_sensitivity.csv` gives results with and without restricting the
 metadata for the overlapping countries. The national 3-dollar quotes use `100 * headcount`.
 
 ## Layout

@@ -23,15 +23,24 @@ coverage[, region_total := sum(countries), by = region_name]
 coverage[, share_pct := 100 * countries / region_total]
 coverage[, region_label := sprintf("%s (n = %d)", gsub("\n", " ", regionLabels[region_name]),
                                    region_total)]
-coverage[, method_label := factor(method_category, levels = methodLevels)]
 stopifnot(sum(coverage$countries) == nrow(catalog),
           all(abs(coverage[, sum(share_pct), by = region_name]$V1 - 100) < 1e-8))
-plot <- ggplot(coverage, aes(share_pct, region_label, fill = method_label)) +
+writeCheck(coverage, "survey_method_coverage_regions")
+
+# A country with both measures appears once in each panel. The denominator is unchanged.
+methodCoverage <- rbindlist(lapply(c("Einkommen", "Konsum"), function(method) {
+  coverage[, .(method = method, countries = sum(countries[method_category %in% c(method, "Beide")])),
+           by = .(region_name, region_label, region_total)]
+}))
+methodCoverage[, share_pct := 100 * countries / region_total]
+plot <- ggplot(methodCoverage, aes(share_pct, region_label)) +
   geom_col() +
-  labs(title = "Erhebungsarten im jüngsten verfügbaren Berichtsjahr",
-       x = "Anteil der Länder (%)", y = NULL, fill = NULL,
-       caption = "Nationale Erhebungen von 2015–2024 · Länder des Kursdatensatzes")
-saveFigureWithData(plot, coverage, "07_erhebungsarten", width = 25, height = 13)
+  facet_wrap(~ method) +
+  scale_x_continuous(limits = c(0, 100), breaks = c(0, 25, 50, 75, 100)) +
+  labs(title = "Wo sind Einkommens- und Konsumdaten verfügbar?",
+       x = "Anteil der Länder (%)", y = NULL,
+       caption = "Jüngste nationale Erhebung 2015–2024 · Länder mit beiden Methoden zählen in beiden Feldern.")
+saveFigureWithData(plot, methodCoverage, "07_erhebungsarten", width = 24, height = 12)
 
 pairData <- surveys[year %between% c(1990L, 2024L) & !is.na(headcount) &
                       welfare_type %in% names(welfareLabels),
@@ -55,8 +64,7 @@ countryMedians <- pairs[, .(n_pairs = .N, median_pp = median(difference_pp)),
 setorder(countryMedians, median_pp, country_code)
 countryMedians[, country_label := sprintf("%s (n = %d)", country_name_income, n_pairs)]
 countryMedians[, country_label := factor(country_label, levels = country_label)]
-pairs[countryMedians, on = "country_code", country_label := i.country_label]
-pairs <- merge(pairs, countryMedians[, .(country_code, n_pairs, median_pp)], by = "country_code")
+writeCheck(pairs, "survey_method_pairs")
 
 # Keep the raw pair years for the sensitivity comparison with and without matching metadata.
 matchedCountries <- pairs[metadata_match == TRUE, unique(country_code)]
@@ -69,10 +77,10 @@ pairGroups <- rbindlist(list(
 writeCheck(pairGroups[, .(n_pairs = .N, median_pp = median(difference_pp)),
                       by = .(subset, country_code)], "survey_method_metadata_sensitivity")
 
-plot <- ggplot(pairs, aes(difference_pp, country_label)) +
+plot <- ggplot(countryMedians, aes(median_pp, country_label)) +
+  geom_col() +
   geom_vline(xintercept = 0) +
-  geom_point() +
-  geom_point(data = countryMedians, aes(x = median_pp), shape = 18, size = 3) +
-  labs(title = "Einkommensquote minus Konsumquote", x = "Differenz (Prozentpunkte)", y = NULL,
-       caption = "Punkte: Länder-Jahr-Paare · Rauten: Median je Land · Berichtsjahre 1990–2024")
-saveFigureWithData(plot, pairs, "08_einkommen_und_konsum", width = 22, height = 19)
+  labs(title = "Wo liegt die Einkommensquote höher als die Konsumquote?",
+       x = "Median der Differenzen (Prozentpunkte)", y = NULL,
+       caption = "Einkommensquote minus Konsumquote im selben Land und Berichtsjahr · n = Zahl der Paare")
+saveFigureWithData(plot, countryMedians, "08_einkommen_und_konsum", width = 23, height = 17)
