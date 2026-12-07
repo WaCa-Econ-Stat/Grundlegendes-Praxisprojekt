@@ -33,11 +33,9 @@ regionOrder <- unique(surveys[, .(region_code, region_name)])[order(region_code)
 regionalMethods[, region := factor(region_name, levels = rev(regionOrder))]
 regionalMethods[, method := factor(method_category, levels = methodLevels)]
 regionalMethods[, share_label := fifelse(share_pct >= 7, labelPct(round(share_pct)), "")]
-regionalMethods[, label_colour := fifelse(method_category == "Keine Erhebung im Zeitfenster",
-                                          "#283545", "white")]
+regionalMethods[, label_colour := fifelse(method_category == "Einkommen", "white", "black")]
 regionAxis <- regionalMethods[, .(n = first(region_total)), by = region_name]
 regionAxis[, axis_name := sprintf("%s\n(n = %d Länder)", regionLabels[region_name], n)]
-methodColours <- setNames(c("#315F87", "#A0523A", "#77764C", "#D9DEE3"), methodLevels)
 
 # Overleaf title: Erhebungsarten nach Weltbankregion
 # Overleaf caption: Jüngstes nationales Erhebungsjahr je Land innerhalb von 2015–2024 · Länder zählen einmal
@@ -46,18 +44,16 @@ plot <- ggplot(regionalMethods, aes(region, share_pct, fill = method, group = me
   geom_text(aes(label = share_label, colour = label_colour),
             position = position_stack(vjust = 0.5, reverse = TRUE), size = 3.5) +
   scale_colour_identity() +
-  scale_fill_manual(values = methodColours, drop = FALSE) +
+  scale_fill_grey(start = 0.22, end = 0.9, drop = FALSE) +
   scale_x_discrete(labels = setNames(regionAxis$axis_name, regionAxis$region_name)) +
   scale_y_continuous(limits = c(0, 100), breaks = seq(0, 100, 25),
                      labels = labelPct, expand = expansion(mult = c(0, 0.035)),
                      oob = scales::squish) +
   coord_flip() +
-  guides(fill = guide_legend(nrow = 1)) +
+  guides(fill = guide_legend(position = "bottom", nrow = 1)) +
   labs(x = NULL, y = "Anteil der Länder im Kursdatensatz", fill = NULL)
-coverageTheme <- theme_minimal(base_size = 12) +
-  theme(panel.grid = element_blank(), legend.position = "bottom")
 saveFigureWithData(plot, regionalMethods, "07a_regionale_erhebungsarten",
-                   width = 25, height = 14, plotTheme = coverageTheme)
+                   width = 25, height = 14)
 
 pairData <- surveys[year %between% c(1990L, 2024L) & !is.na(headcount) &
                       welfare_type %in% names(welfareLabels),
