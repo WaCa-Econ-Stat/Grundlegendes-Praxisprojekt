@@ -89,11 +89,19 @@ axisLabels <- c(
   change_pp = "Änderung der Armutsquote insgesamt (Prozentpunkte)"
 )
 changeLabels <- scales::label_number(accuracy = 0.01, decimal.mark = ",")
+selectExtremes <- function(rows, measure) {
+  rbindlist(list(
+    head(rows[get(measure) < 0][order(get(measure), country_code)], 5L),
+    head(rows[get(measure) > 0][order(-get(measure), country_code)], 5L)
+  ))
+}
+
+regionCounts <- full[, .(countries = .N), by = region_name]
+regionCounts[, panel := sprintf("%s (n = %d)", regionLabels[region_name], countries)]
+regionPanels <- setNames(regionCounts$panel, regionCounts$region_name)
+
 for (measure in names(axisLabels)) {
-  leaders <- selected[, rbindlist(list(
-    head(.SD[get(measure) < 0][order(get(measure), country_code)], 5L),
-    head(.SD[get(measure) > 0][order(-get(measure), country_code)], 5L)
-  )), by = scenario]
+  leaders <- selected[, selectExtremes(.SD, measure), by = scenario]
   leaders <- merge(leaders, rules[, .(scenario, minimum_surveys, minimum_years)],
                    by = "scenario", sort = FALSE)
   limits <- range(c(0, leaders[[measure]]))
@@ -116,6 +124,27 @@ for (measure in names(axisLabels)) {
     if (measure == "change_pp") figureName <- paste0(figureName, "_gesamt")
     saveFigureWithData(plot, figureData, figureName, width = 23, height = 14)
   }
+
+  regionalLeaders <- full[, selectExtremes(.SD, measure), by = region_name]
+  setorderv(regionalLeaders, c(measure, "country_code"))
+  regionalLeaders[, country_label := sprintf("%s (%d–%d)", country_name, start_year, end_year)]
+  regionalLeaders[, country_label := factor(country_label, levels = country_label)]
+  regionalLeaders[, region_name := factor(region_name, levels = names(regionLabels))]
+  regionalLeaders[, change_label := changeLabels(get(measure))]
+  regionalPlot <- ggplot(regionalLeaders, aes(.data[[measure]], country_label)) +
+    geom_col(width = 0.7) +
+    geom_vline(xintercept = 0) +
+    geom_text(aes(label = change_label, hjust = fifelse(.data[[measure]] < 0, 1.15, -0.15)),
+              size = 2.8) +
+    scale_x_continuous(limits = limits, labels = labelNum, expand = expansion(mult = 0.10)) +
+    facet_wrap(~ region_name, scales = "free_y", ncol = 3,
+               labeller = as_labeller(regionPanels)) +
+    labs(x = axisLabels[[measure]], y = NULL,
+         title = "Größte Rückgänge und Anstiege je Weltbankregion",
+         subtitle = "Bis zu fünf Länder je Richtung, 1990 bis 2024")
+  figureName <- "02_laendervergleich_regionen"
+  if (measure == "change_pp") figureName <- paste0(figureName, "_gesamt")
+  saveFigureWithData(regionalPlot, regionalLeaders, figureName, width = 39, height = 27)
 }
 
 # Give priority to clear movements on both sides. Take at most one case per region.
