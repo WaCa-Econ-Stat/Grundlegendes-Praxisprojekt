@@ -9,7 +9,7 @@
 #
 # Units: pct_below_* and child_mortality in % (per 100); PIP measures
 # (headcount, poverty_gap, poverty_severity, ...) stay as proportions 0-1.
-library(data.table)
+#library(data.table)
 
 lastObservedYear <- 2024L   # aggregate values after this year are projections
 
