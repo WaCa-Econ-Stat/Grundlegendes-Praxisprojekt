@@ -89,6 +89,9 @@ report/              later: LaTeX beamer or Quarto slides (format not decided ye
 ## Design decisions
 1. **Plots are ggplot objects in plain scripts, not functions.** This lets us run them line by line,
    inspect and tweak them. Do not wrap figures into a "make_figure()" layer.
+   In `R/fig_02_countries.R`, run the shared data preparation first, then the block for the figure
+   you want to edit. For example, `regionalAnnual` is the input table and `plotRegionalAnnual`
+   displays the regional annual rankings. Run the separate `saveFigureWithData()` line to export.
 2. **Standard ggplot2 style.** Analysis figures use the default grey theme and default palettes.
 3. **German labels in the plots.** Source keys and data levels are retained in the exported tables.
 4. **Figures and their inputs are written together.** Each figure has a same-name CSV.

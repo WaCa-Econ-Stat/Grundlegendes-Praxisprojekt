@@ -10,8 +10,7 @@ stopifnot(nrow(intervals) > 0L)
 rules <- data.table(
   scenario = c("full", "min_surveys", "min_years"),
   minimum_surveys = c(2L, 4L, 2L),
-  minimum_years = c(1L, 1L, 10L),
-  figure = c("02_laendervergleich", "04b_mindestzahl_erhebungen", "04c_mindestdauer")
+  minimum_years = c(1L, 1L, 10L)
 )
 selections <- setNames(lapply(seq_len(nrow(rules)), function(i) {
   selectLongestSeries(intervals, rules$minimum_surveys[i], rules$minimum_years[i])
@@ -77,18 +76,8 @@ membership <- merge(countryScope, full[, .(country_code, welfare_type, spell_id,
 membership[, has_comparable_series := !is.na(n_surveys)]
 writeCheck(membership, "country_scenario_membership")
 
-# Take at most five rises and five falls per measure and rule.
-# Country code breaks any ties at the display cutoff.
-# Overleaf title (02/04b/04c): Größte Anstiege und Rückgänge pro Jahr
-# Overleaf title (with _gesamt suffix): Größte Anstiege und Rückgänge insgesamt
-# Overleaf caption (02): Je Land die längste vergleichbare Reihe mit mindestens zwei Erhebungen.
-# Overleaf caption (04b): Die gleiche Auswertung mit mindestens vier Erhebungen je Reihe.
-# Overleaf caption (04c): Die gleiche Auswertung mit einem Abstand von mindestens zehn Jahren.
-axisLabels <- c(
-  annual_change_pp = "Änderung der Armutsquote (Prozentpunkte pro Jahr)",
-  change_pp = "Änderung der Armutsquote insgesamt (Prozentpunkte)"
-)
-changeLabels <- scales::label_number(accuracy = 0.01, decimal.mark = ",")
+# Ranking data shared by the worldwide and regional charts.
+# Take at most five rises and five falls. Country code breaks any ties.
 selectExtremes <- function(rows, measure) {
   rbindlist(list(
     head(rows[get(measure) < 0][order(get(measure), country_code)], 5L),
@@ -96,56 +85,141 @@ selectExtremes <- function(rows, measure) {
   ))
 }
 
+labelExtremes <- function(rows, measure) {
+  rows <- copy(rows)
+  setorderv(rows, c(measure, "country_code"))
+  rows[, country_label := sprintf("%s (%d–%d)", country_name, start_year, end_year)]
+  rows[, country_label := factor(country_label, levels = country_label)]
+  rows[, change_label := scales::label_number(accuracy = 0.01, decimal.mark = ",")(get(measure))]
+  rows
+}
+
+ruleMinima <- rules[, .(scenario, minimum_surveys, minimum_years)]
+annualLeaders <- selected[, selectExtremes(.SD, "annual_change_pp"), by = scenario]
+annualLeaders <- merge(annualLeaders, ruleMinima, by = "scenario", sort = FALSE)
+totalLeaders <- selected[, selectExtremes(.SD, "change_pp"), by = scenario]
+totalLeaders <- merge(totalLeaders, ruleMinima, by = "scenario", sort = FALSE)
+annualLimits <- range(c(0, annualLeaders$annual_change_pp))
+totalLimits <- range(c(0, totalLeaders$change_pp))
+
 regionCounts <- full[, .(countries = .N), by = region_name]
 regionCounts[, panel := sprintf("%s (n = %d)", regionLabels[region_name], countries)]
 regionPanels <- setNames(regionCounts$panel, regionCounts$region_name)
 
-for (measure in names(axisLabels)) {
-  leaders <- selected[, selectExtremes(.SD, measure), by = scenario]
-  leaders <- merge(leaders, rules[, .(scenario, minimum_surveys, minimum_years)],
-                   by = "scenario", sort = FALSE)
-  limits <- range(c(0, leaders[[measure]]))
+# Worldwide annual ranking
+countryAnnual <- labelExtremes(annualLeaders[scenario == "full"], "annual_change_pp")
+plotAnnual <- ggplot(countryAnnual, aes(annual_change_pp, country_label)) +
+  geom_col() +
+  geom_vline(xintercept = 0) +
+  geom_text(aes(label = change_label, hjust = fifelse(annual_change_pp < 0, 1.15, -0.15)),
+            size = 3) +
+  scale_x_continuous(limits = annualLimits, labels = labelNum, expand = expansion(mult = 0.10)) +
+  labs(x = "Änderung der Armutsquote (Prozentpunkte pro Jahr)", y = NULL)
+plotAnnual
+saveFigureWithData(plotAnnual, countryAnnual, "02_laendervergleich",
+                   width = 23, height = 14, plotTheme = NULL)
 
-  for (i in seq_len(nrow(rules))) {
-    figureData <- leaders[scenario == rules$scenario[i]]
-    setorderv(figureData, c(measure, "country_code"))
-    figureData[, country_label := sprintf("%s (%d–%d)", country_name, start_year, end_year)]
-    figureData[, country_label := factor(country_label, levels = country_label)]
-    figureData[, change_label := changeLabels(get(measure))]
-    plot <- ggplot(figureData, aes(.data[[measure]], country_label)) +
-      geom_col() +
-      geom_vline(xintercept = 0) +
-      geom_text(aes(label = change_label, hjust = fifelse(.data[[measure]] < 0, 1.15, -0.15)),
-                size = 3) +
-      scale_x_continuous(limits = limits, labels = labelNum,
-                         expand = expansion(mult = 0.10)) +
-      labs(x = axisLabels[[measure]], y = NULL)
-    figureName <- rules$figure[i]
-    if (measure == "change_pp") figureName <- paste0(figureName, "_gesamt")
-    saveFigureWithData(plot, figureData, figureName, width = 23, height = 14)
-  }
+# Worldwide total ranking
+countryTotal <- labelExtremes(totalLeaders[scenario == "full"], "change_pp")
+plotTotal <- ggplot(countryTotal, aes(change_pp, country_label)) +
+  geom_col() +
+  geom_vline(xintercept = 0) +
+  geom_text(aes(label = change_label, hjust = fifelse(change_pp < 0, 1.15, -0.15)),
+            size = 3) +
+  scale_x_continuous(limits = totalLimits, labels = labelNum, expand = expansion(mult = 0.10)) +
+  labs(x = "Änderung der Armutsquote insgesamt (Prozentpunkte)", y = NULL)
+plotTotal
+saveFigureWithData(plotTotal, countryTotal, "02_laendervergleich_gesamt",
+                   width = 23, height = 14, plotTheme = NULL)
 
-  regionalLeaders <- full[, selectExtremes(.SD, measure), by = region_name]
-  setorderv(regionalLeaders, c(measure, "country_code"))
-  regionalLeaders[, country_label := sprintf("%s (%d–%d)", country_name, start_year, end_year)]
-  regionalLeaders[, country_label := factor(country_label, levels = country_label)]
-  regionalLeaders[, region_name := factor(region_name, levels = names(regionLabels))]
-  regionalLeaders[, change_label := changeLabels(get(measure))]
-  regionalPlot <- ggplot(regionalLeaders, aes(.data[[measure]], country_label)) +
-    geom_col(width = 0.7) +
-    geom_vline(xintercept = 0) +
-    geom_text(aes(label = change_label, hjust = fifelse(.data[[measure]] < 0, 1.15, -0.15)),
-              size = 2.8) +
-    scale_x_continuous(limits = limits, labels = labelNum, expand = expansion(mult = 0.10)) +
-    facet_wrap(~ region_name, scales = "free_y", ncol = 3,
-               labeller = as_labeller(regionPanels)) +
-    labs(x = axisLabels[[measure]], y = NULL,
-         title = "Größte Rückgänge und Anstiege je Weltbankregion",
-         subtitle = "Bis zu fünf Länder je Richtung, 1990 bis 2024")
-  figureName <- "02_laendervergleich_regionen"
-  if (measure == "change_pp") figureName <- paste0(figureName, "_gesamt")
-  saveFigureWithData(regionalPlot, regionalLeaders, figureName, width = 39, height = 27)
-}
+# Annual ranking with at least four surveys
+surveyAnnual <- labelExtremes(annualLeaders[scenario == "min_surveys"], "annual_change_pp")
+plotSurveyAnnual <- ggplot(surveyAnnual, aes(annual_change_pp, country_label)) +
+  geom_col() +
+  geom_vline(xintercept = 0) +
+  geom_text(aes(label = change_label, hjust = fifelse(annual_change_pp < 0, 1.15, -0.15)),
+            size = 3) +
+  scale_x_continuous(limits = annualLimits, labels = labelNum, expand = expansion(mult = 0.10)) +
+  labs(x = "Änderung der Armutsquote (Prozentpunkte pro Jahr)", y = NULL)
+plotSurveyAnnual
+saveFigureWithData(plotSurveyAnnual, surveyAnnual, "04b_mindestzahl_erhebungen",
+                   width = 23, height = 14, plotTheme = NULL)
+
+# Total ranking with at least four surveys
+surveyTotal <- labelExtremes(totalLeaders[scenario == "min_surveys"], "change_pp")
+plotSurveyTotal <- ggplot(surveyTotal, aes(change_pp, country_label)) +
+  geom_col() +
+  geom_vline(xintercept = 0) +
+  geom_text(aes(label = change_label, hjust = fifelse(change_pp < 0, 1.15, -0.15)),
+            size = 3) +
+  scale_x_continuous(limits = totalLimits, labels = labelNum, expand = expansion(mult = 0.10)) +
+  labs(x = "Änderung der Armutsquote insgesamt (Prozentpunkte)", y = NULL)
+plotSurveyTotal
+saveFigureWithData(plotSurveyTotal, surveyTotal, "04b_mindestzahl_erhebungen_gesamt",
+                   width = 23, height = 14, plotTheme = NULL)
+
+# Annual ranking with at least ten years
+durationAnnual <- labelExtremes(annualLeaders[scenario == "min_years"], "annual_change_pp")
+plotDurationAnnual <- ggplot(durationAnnual, aes(annual_change_pp, country_label)) +
+  geom_col() +
+  geom_vline(xintercept = 0) +
+  geom_text(aes(label = change_label, hjust = fifelse(annual_change_pp < 0, 1.15, -0.15)),
+            size = 3) +
+  scale_x_continuous(limits = annualLimits, labels = labelNum, expand = expansion(mult = 0.10)) +
+  labs(x = "Änderung der Armutsquote (Prozentpunkte pro Jahr)", y = NULL)
+plotDurationAnnual
+saveFigureWithData(plotDurationAnnual, durationAnnual, "04c_mindestdauer",
+                   width = 23, height = 14, plotTheme = NULL)
+
+# Total ranking with at least ten years
+durationTotal <- labelExtremes(totalLeaders[scenario == "min_years"], "change_pp")
+plotDurationTotal <- ggplot(durationTotal, aes(change_pp, country_label)) +
+  geom_col() +
+  geom_vline(xintercept = 0) +
+  geom_text(aes(label = change_label, hjust = fifelse(change_pp < 0, 1.15, -0.15)),
+            size = 3) +
+  scale_x_continuous(limits = totalLimits, labels = labelNum, expand = expansion(mult = 0.10)) +
+  labs(x = "Änderung der Armutsquote insgesamt (Prozentpunkte)", y = NULL)
+plotDurationTotal
+saveFigureWithData(plotDurationTotal, durationTotal, "04c_mindestdauer_gesamt",
+                   width = 23, height = 14, plotTheme = NULL)
+
+# Annual ranking by region
+regionalAnnual <- full[, selectExtremes(.SD, "annual_change_pp"), by = region_name]
+regionalAnnual <- labelExtremes(regionalAnnual, "annual_change_pp")
+regionalAnnual[, region_name := factor(region_name, levels = names(regionLabels))]
+plotRegionalAnnual <- ggplot(regionalAnnual, aes(annual_change_pp, country_label)) +
+  geom_col(width = 0.7) +
+  geom_vline(xintercept = 0) +
+  geom_text(aes(label = change_label, hjust = fifelse(annual_change_pp < 0, 1.15, -0.15)),
+            size = 2.8) +
+  scale_x_continuous(limits = annualLimits, labels = labelNum, expand = expansion(mult = 0.10)) +
+  facet_wrap(~ region_name, scales = "free_y", ncol = 3, labeller = as_labeller(regionPanels)) +
+  labs(x = "Änderung der Armutsquote (Prozentpunkte pro Jahr)", y = NULL,
+       title = "Größte Rückgänge und Anstiege je Weltbankregion",
+       subtitle = "Bis zu fünf Länder je Richtung, 1990 bis 2024")
+plotRegionalAnnual
+saveFigureWithData(plotRegionalAnnual, regionalAnnual, "02_laendervergleich_regionen",
+                   width = 39, height = 27, plotTheme = NULL)
+
+# Total ranking by region
+regionalTotal <- full[, selectExtremes(.SD, "change_pp"), by = region_name]
+regionalTotal <- labelExtremes(regionalTotal, "change_pp")
+regionalTotal[, region_name := factor(region_name, levels = names(regionLabels))]
+plotRegionalTotal <- ggplot(regionalTotal, aes(change_pp, country_label)) +
+  geom_col(width = 0.7) +
+  geom_vline(xintercept = 0) +
+  geom_text(aes(label = change_label, hjust = fifelse(change_pp < 0, 1.15, -0.15)),
+            size = 2.8) +
+  scale_x_continuous(limits = totalLimits, labels = labelNum, expand = expansion(mult = 0.10)) +
+  facet_wrap(~ region_name, scales = "free_y", ncol = 3, labeller = as_labeller(regionPanels)) +
+  labs(x = "Änderung der Armutsquote insgesamt (Prozentpunkte)", y = NULL,
+       title = "Größte Rückgänge und Anstiege je Weltbankregion",
+       subtitle = "Bis zu fünf Länder je Richtung, 1990 bis 2024")
+plotRegionalTotal
+saveFigureWithData(plotRegionalTotal, regionalTotal, "02_laendervergleich_regionen_gesamt",
+                   width = 39, height = 27, plotTheme = NULL)
+
 
 # Give priority to clear movements on both sides. Take at most one case per region.
 counterCases <- full[countertrend == TRUE]
@@ -187,7 +261,7 @@ caseData[, case_label := factor(sprintf("%s (%d–%d)", country_name, start_year
 # Overleaf title: Beispiele für eine gegenläufige Armutsentwicklung
 # Overleaf caption: Land und Region werden jeweils in denselben beiden Jahren verglichen.
 # Case score: the smaller absolute annual change of the country and region. One case per region.
-plot <- ggplot(caseData, aes(position, poverty_pct, group = series)) +
+plotCountertrend <- ggplot(caseData, aes(position, poverty_pct, group = series)) +
   geom_line(aes(linetype = series), show.legend = FALSE) +
   geom_point() +
   geom_text(data = caseData[series == "national" & endpoint == "start_pct"],
@@ -197,8 +271,10 @@ plot <- ggplot(caseData, aes(position, poverty_pct, group = series)) +
   scale_x_continuous(limits = c(0, 3.3), breaks = c(1, 2), labels = c("Anfang", "Ende")) +
   expand_limits(y = 0) +
   labs(x = NULL, y = "Armutsquote (%)")
-if (nrow(cases)) plot <- plot + facet_wrap(~ case_label, nrow = 1)
-saveFigureWithData(plot, caseData, "03_regionaler_gegenlauf", width = 30, height = 11)
+if (nrow(cases)) plotCountertrend <- plotCountertrend + facet_wrap(~ case_label, nrow = 1)
+plotCountertrend
+saveFigureWithData(plotCountertrend, caseData, "03_regionaler_gegenlauf",
+                   width = 30, height = 11, plotTheme = NULL)
 
 # Count countries by exact survey frequency, and retain every count from 2 onwards in the audit.
 exactCounts <- full[, .(countries = .N, median_years = median(years_elapsed)), by = n_surveys]
@@ -217,7 +293,7 @@ coverage[, duration_label := fifelse(is.na(median_years), "–", labelNum(median
 coverage[, row := .I]
 # Overleaf title: Wie viele Länderreihen haben 2, 3, 4, 5 oder mehr Erhebungen?
 # Overleaf caption: Je Land zählt die längste vergleichbare Reihe zwischen 1990 und 2024.
-plot <- ggplot(coverage, aes(y = row)) +
+plotCoverage <- ggplot(coverage, aes(y = row)) +
   geom_text(aes(x = 0, label = survey_band), hjust = 0) +
   geom_text(aes(x = 1.45, label = countries), hjust = 1) +
   geom_text(aes(x = 2.9, label = duration_label), hjust = 1) +
@@ -226,9 +302,11 @@ plot <- ggplot(coverage, aes(y = row)) +
            hjust = c(0, 1, 1), fontface = "bold") +
   annotate("segment", x = 0, xend = 2.9, y = 0.52, yend = 0.52, linewidth = 0.3) +
   scale_x_continuous(limits = c(-0.02, 2.92)) +
-  scale_y_reverse(limits = c(nrow(coverage) + 0.4, -0.75))
+  scale_y_reverse(limits = c(nrow(coverage) + 0.4, -0.75)) +
+  theme_void()
+plotCoverage
 coverageName <- "04_laenderauswahl_sensitivitaet"
-saveFigureWithData(plot, coverage, coverageName, width = 17, height = 6.7, plotTheme = theme_void())
+saveFigureWithData(plotCoverage, coverage, coverageName, width = 17, height = 6.7, plotTheme = NULL)
 writeLines(enc2utf8(c(
   "\\begin{tabular}{@{}lrr@{}}",
   "Erhebungen je Land & Zahl der Länder & Abstand in Jahren (Median) \\\\",
@@ -255,11 +333,13 @@ relativeData[, metric_label := factor(metric, levels = c("change_pp", "relative_
                                        labels = c("Prozentpunkte", "Relativ zum Start (%)"))]
 # Overleaf title: Welcher Anstieg ist in Prozentpunkten und relativ am größten?
 # Overleaf caption: Beide Felder verwenden dieselben Länderreihen. Die Anfangsquote steht beim Ländernamen.
-plot <- ggplot(relativeData, aes(value, country_label)) +
+plotRelativeIncreases <- ggplot(relativeData, aes(value, country_label)) +
   geom_col() +
   facet_wrap(~ metric_label, scales = "free_x") +
   labs(x = NULL, y = NULL)
-saveFigureWithData(plot, relativeData, "05_absolut_und_relativ", width = 23, height = 12)
+plotRelativeIncreases
+saveFigureWithData(plotRelativeIncreases, relativeData, "05_absolut_und_relativ",
+                   width = 23, height = 12, plotTheme = NULL)
 
 # Compare all four measures on the same countries from the longest-series analysis.
 # Select the strongest rise and fall by each measure among the rows with a positive initial quote.
@@ -290,14 +370,22 @@ metricPoints[, unit := fifelse(metric %in% c("change_pp", "annual_change_pp"),
 # Overleaf title (06b): Wie unterscheiden sich die relativen Änderungen insgesamt und pro Jahr?
 # Overleaf caption: Beide Grafiken verwenden die längste vergleichbare Reihe je Land.
 # Each panel has its own x scale. A final quote of zero gives −100 % for both relative measures.
-figureNames <- c("Prozentpunkte" = "06_insgesamt_und_pro_jahr",
-                 "Relativ (%)" = "06b_relativ_insgesamt_und_pro_jahr")
-for (figureUnit in names(figureNames)) {
-  figureData <- metricPoints[unit == figureUnit]
-  plot <- ggplot(figureData, aes(value, country_label)) +
-    geom_vline(xintercept = 0, colour = "grey40") +
-    geom_point(size = 2.8) +
-    facet_wrap(~ period_label, scales = "free_x", nrow = 1) +
-    labs(x = sprintf("Änderung (%s)", figureUnit), y = NULL)
-  saveFigureWithData(plot, figureData, figureNames[[figureUnit]], width = 23, height = 11)
-}
+absoluteData <- metricPoints[unit == "Prozentpunkte"]
+plotAbsoluteChanges <- ggplot(absoluteData, aes(value, country_label)) +
+  geom_vline(xintercept = 0, colour = "grey40") +
+  geom_point(size = 2.8) +
+  facet_wrap(~ period_label, scales = "free_x", nrow = 1) +
+  labs(x = "Änderung (Prozentpunkte)", y = NULL)
+plotAbsoluteChanges
+saveFigureWithData(plotAbsoluteChanges, absoluteData, "06_insgesamt_und_pro_jahr",
+                   width = 23, height = 11, plotTheme = NULL)
+
+relativeTimeData <- metricPoints[unit == "Relativ (%)"]
+plotRelativeChanges <- ggplot(relativeTimeData, aes(value, country_label)) +
+  geom_vline(xintercept = 0, colour = "grey40") +
+  geom_point(size = 2.8) +
+  facet_wrap(~ period_label, scales = "free_x", nrow = 1) +
+  labs(x = "Änderung (Relativ (%))", y = NULL)
+plotRelativeChanges
+saveFigureWithData(plotRelativeChanges, relativeTimeData, "06b_relativ_insgesamt_und_pro_jahr",
+                   width = 23, height = 11, plotTheme = NULL)
