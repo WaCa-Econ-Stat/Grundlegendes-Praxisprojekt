@@ -23,6 +23,7 @@ world[year == 2022, population_size := 7988550201]
 world[year %in% c(1990, 2022), pct_below_3*population_size/100]
 # addSize <- unique(regions[year %in% c(1990, 2022), .(region_name, year)])
 # addSize$population_size <- c()
+world[year %in% c(1990, 2022), .(round(pct_below_3*population_size/100/1e6), round(population_size/1e6),year, pct_below_3)]
 #-------------------------------------------------------------#
 
 
@@ -70,6 +71,14 @@ countries[region_name == "Sub-Saharan Africa",
             jahre    = paste(range(year), collapse = "–"),
             maxPop   = max(reporting_pop, na.rm = TRUE)),
           by = country_name][order(-maxPop)]
+##
+
+countries[region_name == "Middle East, North Africa, Afghanistan & Pakistan",
+          .(nSurveys = .N,
+            jahre    = paste(range(year), collapse = "–"),
+            maxPop   = max(reporting_pop, na.rm = TRUE)),
+          by = country_name][order(-maxPop)]
+
 
 # erstes/zweites prep stackdec ? fix...
 stackdec <- melt(stackdec, measure.vars = paste0("decile", 1:10), value.name = "share", variable.name = "decile",
@@ -77,12 +86,14 @@ stackdec <- melt(stackdec, measure.vars = paste0("decile", 1:10), value.name = "
 stackdec[, decile := as.integer(sub("decile", "", decile))]
 stackdec[, cy := paste(country_name, year)]
 stackdec[, decile_gr := cut(decile, breaks = c(0, 1, 3, 6, 9, 10), labels = c("1", "2–3", "4–6", "7–9", "10"))]
-stackdec <- stackdec[country_name %in% c("United States", "Pakistan", "Nigeria", "China", "India", "Brazil", "Germany")]
+stackdec <- stackdec[country_name %in% c("United States", "Pakistan","Nigeria", "China", "India", "Brazil", "Germany")]
 stackdec[year >= 1990, .(country_name, year)]
 
 
+unique(countries[region_name == "Sub-Saharan Africa",country_name])
+unique(countries$region_name)
 #################################################   stackdec new:
-selCountries <- c("United States", "Pakistan", "Nigeria", "China", "India", "Brazil", "Germany")
+selCountries <- c("United States", "Pakistan","Egypt" ,"Nigeria", "Ethiopia","China", "India", "Brazil", "Germany")
 refYears     <- countries[country_name == "India" & year >= 1990, year]
 # jeweils: Land × jedes Referenzjahr
 grid <- CJ(country_name = selCountries, year = refYears)
@@ -93,6 +104,7 @@ pick[, yearDist := abs(year - refYear)][]#ok
 # eindeutige Auswahl, zu weit entfernte raus
 sel <- unique(pick[yearDist <= 3, .(country_name, year)])
 stackdec <- countries[sel, on = .(country_name, year)]
+stackdec[, .(year, country_name, welfare_type, survey_comparability)]
 
 # long + Dezilgruppen
 stackdec <- melt(stackdec, measure.vars = paste0("decile", 1:10), value.name = "share", variable.name = "decile",
@@ -104,6 +116,7 @@ stackdec[, .N, by = cy][N != 10] # leer?
 #options(datatable.print.nrows = Inf) 
 head(stackdec[country_name == "China" & year == 1993, .(country_name, year, welfare_type, survey_comparability, decile, decile_gr, share, mean)]) # philip
 
+stackdec[country_name %in%  c( "Nigeria", "Ethiopia"),.(country_name, year, welfare_type, survey_comparability)]
 
 # START: Langweilig... aber ... sauber und ... philip 1
 ggplot(stackdec, aes(x = factor(year), y = share, fill = decile_gr)) +
